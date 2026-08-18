@@ -1,0 +1,41 @@
+# Development roadmap
+
+The platform is delivered in dependency order. A stage is complete only when
+its deliverables exist and its stated evidence is recorded. Cluster-dependent
+behavior remains `IMPLEMENTED`, not `VALIDATED`, until an integration environment
+is available.
+
+| Stage | Objective and major deliverables | Without a cluster | Cluster integration | Completion evidence |
+| --- | --- | --- | --- | --- |
+| **0 — Repository Foundation** | Establish structure, project contracts, architecture, roadmap, ADR framework, hygiene, and local validation. | Validate files, layout, tracked-file safety, and tooling. | Nothing required. | Clean commits and passing repository validation. |
+| **1 — Demo API** | Build a small reference API with health, readiness, version, and configurable behavior. | Unit tests, linting, and local process tests. | Workload probes and shutdown behavior wait. | Tested API contract and documented commands. |
+| **2 — Application Observability Contract** | Define metrics, logging, tracing, and release metadata expected from workloads. | Contract and unit tests; schema checks. | Signal ingestion and correlation wait. | Versioned contract with passing fixtures. |
+| **3 — Container Build and Local Runtime** | Add a minimal, non-root image, deterministic build, and local runtime workflow. | Build, inspect, scan, and run the image locally. | Kubernetes runtime security waits. | Reproducible image digest and local smoke-test evidence. |
+| **4 — CI Quality Gates** | Automate formatting, tests, build, scan, SBOM, and artifact evidence. | Exercise workflows and tools where local runners permit. | No cluster required. | Required checks and retained evidence pass for a change. |
+| **5 — Helm Application Packaging** | Package the demo API with values, schemas, and safe workload defaults. | Helm lint, template, schema, and manifest tests. | API compatibility and workload behavior wait. | Reproducible rendering and passing static tests. |
+| **6 — Argo Rollouts Foundation** | Introduce rollout CRDs as an explicit application deployment contract. | Render and schema-test rollout resources. | Controller reconciliation waits. | Static tests pass; cluster status remains unvalidated. |
+| **7 — Canary Delivery** | Define reusable canary steps, pauses, promotion, abort, and rollback. | Validate templates and expected state transitions as fixtures. | Real traffic and controller progression wait. | Scenario tests plus recorded cluster run when available. |
+| **8 — Automated Analysis** | Add measurable success criteria and analysis templates. | Test queries, thresholds, missing-data rules, and fixtures. | Live metric evaluation and abort behavior wait. | Deterministic pass/fail tests and cluster evidence. |
+| **9 — Blue-Green Delivery** | Add preview, promotion, and rollback workflow. | Render and test service/selector relationships. | Preview routing and cutover wait. | Static invariants and observed cutover evidence. |
+| **10 — Rollout Experiments** | Support controlled baseline/candidate experiments and analysis. | Validate experiment composition and analysis fixtures. | Scheduling, traffic, and result handling wait. | Repeatable scenario with recorded outcome. |
+| **11 — Istio Traffic Management** | Add weighted routing and stable/candidate traffic integration. | Lint and test resource relationships and weights. | Data-plane traffic distribution and failure modes wait. | Distribution measurements and rollback evidence. |
+| **12 — GitOps and Argo CD** | Define application hierarchy, environment promotion, sync, and drift handling. | Render and validate desired-state composition. | Reconciliation, sync waves, and drift recovery wait. | Auditable promotion plus reconciliation evidence. |
+| **13 — Prometheus and Grafana** | Provide release metrics, scraping, dashboards, and analysis inputs. | Lint rules and dashboards; unit-test PromQL. | Scraping, alerting, and dashboard behavior wait. | Passing rule tests and visible cluster signals. |
+| **14 — Logging and OpenTelemetry** | Add structured logs, traces, Loki, collectors, and release correlation. | Validate config and telemetry test payloads. | End-to-end ingestion and correlation wait. | Searchable correlated signals in the target environment. |
+| **15 — Feature Flag Platform** | Integrate OpenFeature, provider configuration, targeting, percentages, and kill switches. | Unit and contract-test provider-neutral application behavior. | Provider availability and runtime targeting wait. | Tested flag semantics and live reversal evidence. |
+| **16 — Supply-Chain Security** | Harden scanning, SBOM, provenance, signing, and verification. | Generate and verify evidence locally/within CI. | Admission-time verification waits. | Traceable signed artifact with policy-ready attestations. |
+| **17 — Kyverno Policy Enforcement** | Enforce image, workload, and provenance policies with exceptions. | Unit-test policy fixtures and failure messages. | Admission, audit, and exception workflows wait. | Passing policy suites and observed admission decisions. |
+| **18 — Notifications** | Send actionable rollout, analysis, abort, and sync events. | Validate templates and mocked payloads. | Controller event delivery waits. | Redacted, deduplicated messages from exercised events. |
+| **19 — Kubernetes Workload Hardening** | Apply resource, security-context, disruption, topology, and availability controls. | Static policy and manifest tests. | Scheduling, eviction, scaling, and disruption wait. | Policy compliance plus resilience observations. |
+| **20 — Terraform Infrastructure** | Create reusable modules and environment compositions for required infrastructure. | Format, validate, lint, security-scan, and test plans. | Provider apply and lifecycle behavior wait. | Reviewed plan and reproducible environment evidence. |
+| **21 — Developer Portal** | Expose service ownership, templates, delivery status, and documentation. | UI/unit tests and mocked integrations. | Live platform integrations and permissions wait. | Usability workflow and authorized live data evidence. |
+| **22 — Load Testing and Failure Injection** | Add k6 workloads, SLO assertions, and controlled failure scenarios. | Validate scripts and run local targets where practical. | Meaningful scale, network, pod, and dependency failures wait. | Repeatable reports demonstrating expected response. |
+| **23 — End-to-End Cluster Validation** | Exercise build-to-promotion, abort, rollback, drift, policy, and feature reversal. | Prepare deterministic harness and evidence schema. | Entire stage requires representative cluster integration. | Timestamped environment, versions, logs, metrics, and results. |
+| **24 — Documentation, Demo and Portfolio Hardening** | Finalize runbooks, diagrams, guided demo, operations, and evidence index. | Link, command, content, and rehearsal checks. | Rehearse cluster-dependent demo and runbooks. | Reproducible demo and reviewed operational documentation. |
+
+## Stage status discipline
+
+Stages may deliver code before their runtime dependency exists. In that case,
+the deliverable can be `IMPLEMENTED` after available static and unit checks pass,
+but cluster-dependent acceptance items stay open. Evidence should identify tool
+versions, inputs, environment, time, and result so later validation is auditable.
