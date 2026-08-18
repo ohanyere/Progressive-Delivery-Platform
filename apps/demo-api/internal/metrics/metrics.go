@@ -110,10 +110,20 @@ func (m *Metrics) Instrument(route func(*http.Request) string, next http.Handler
 		next.ServeHTTP(writer, r)
 
 		statusCode := strconv.Itoa(writer.status)
-		labels := []string{r.Method, route(r), statusCode}
+		labels := []string{normalizedMethod(r.Method), route(r), statusCode}
 		m.httpRequests.WithLabelValues(labels...).Inc()
 		m.httpDuration.WithLabelValues(labels...).Observe(time.Since(started).Seconds())
 	})
+}
+
+func normalizedMethod(method string) string {
+	switch method {
+	case http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch,
+		http.MethodDelete, http.MethodHead, http.MethodOptions:
+		return method
+	default:
+		return "other"
+	}
 }
 
 type statusWriter struct {

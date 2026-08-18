@@ -60,6 +60,26 @@ func TestBuildInfoContainsConfiguredIdentity(t *testing.T) {
 	}
 }
 
+func TestInstrumentBoundsUncommonHTTPMethods(t *testing.T) {
+	metrics := New(version.Identity{Version: "v1", ReleaseID: "local"})
+	handler := metrics.Instrument(func(*http.Request) string { return "unknown" }, http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.WriteHeader(http.StatusMethodNotAllowed)
+	}))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest("USER-CONTROLLED-METHOD", "/", nil))
+
+	families, err := metrics.Gatherer().Gather()
+	if err != nil {
+		t.Fatalf("Gather() error = %v", err)
+	}
+	family := metricFamily(families, "progressive_demo_api_http_requests_total")
+	if family == nil || len(family.Metric) != 1 {
+		t.Fatalf("request metric count = %d, want 1", len(family.GetMetric()))
+	}
+	if got := labelsOf(family.Metric[0])["method"]; got != "other" {
+		t.Fatalf("method label = %q, want other", got)
+	}
+}
+
 func metricFamily(families []*dto.MetricFamily, name string) *dto.MetricFamily {
 	for _, family := range families {
 		if family.GetName() == name {
