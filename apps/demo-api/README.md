@@ -7,11 +7,10 @@ those controlled behaviors to compare healthy and unhealthy releases.
 
 ## Prerequisites
 
-- Go 1.23 or newer
+- Go 1.25 or newer
 - `curl` for the optional local HTTP examples
 
-The module uses only the Go standard library, so it has no dependency entries
-and does not require a `go.sum` file at this stage.
+Prometheus instrumentation uses the official `prometheus/client_golang` module.
 
 ## Run locally
 
@@ -87,8 +86,9 @@ secrets or external dependencies.
 
 ## HTTP contract
 
-All responses are JSON. Routes accept `GET`; other methods return `405 Method
-Not Allowed` with `Allow: GET`.
+Application responses are JSON. Routes accept `GET`; other methods return `405
+Method Not Allowed` with `Allow: GET`. `/metrics` returns Prometheus exposition,
+not JSON.
 
 | Endpoint | Success | Purpose | Simulated behavior applied? |
 | --- | --- | --- | --- |
@@ -97,6 +97,7 @@ Not Allowed` with `Allow: GET`.
 | `/version` | `200` with application, version, and release ID | Release identity | No |
 | `/` | `200` with service description and identity | Discovery | No |
 | `/api/demo` | `200` normally; controlled `500` on simulated failure | Demonstration business request | Yes |
+| `/metrics` | `200` with Prometheus exposition | Application/runtime metrics | Excluded from request instrumentation |
 
 Unknown paths return a JSON `404 Not Found` response.
 
@@ -111,6 +112,36 @@ for every demo request. Values between those boundaries use a concurrency-safe
 random source to approximate the configured probability over a sufficiently
 large sample. A simulated failure returns `500` and identifies itself as
 `simulated release failure`; it never panics or changes management endpoints.
+
+## Metrics
+
+Start the service, generate demo traffic, and scrape its metrics:
+
+```bash
+curl http://localhost:8080/api/demo
+curl http://localhost:8080/api/demo
+curl http://localhost:8080/metrics
+```
+
+From the repository root, `make demo-api-metrics` scrapes the default local
+address. The custom metrics are:
+
+- `progressive_demo_api_http_requests_total`
+- `progressive_demo_api_http_request_duration_seconds`
+- `progressive_demo_api_http_requests_in_flight`
+- `progressive_demo_api_simulated_failures_total`
+- `progressive_demo_api_build_info`
+
+The custom registry also exposes standard Go runtime and process collectors.
+`/metrics` scrapes bypass request instrumentation so scrape traffic does not
+distort application request or latency SLIs. Management endpoints are measured,
+but future release analysis will filter `route="/api/demo"`.
+
+With `ERROR_RATE=1`, failed demo requests appear as `status_code="500"` and
+increment the simulated-failure diagnostic counter. With non-zero `LATENCY_MS`,
+the demo request observation moves into higher duration buckets. Full metric
+semantics, cardinality constraints, and future PromQL are documented in the
+[application metrics contract](../../docs/observability/application-metrics.md).
 
 ## Validation commands
 
@@ -129,9 +160,9 @@ validate` runs repository-foundation checks.
 
 ## Current limitations
 
-This stage provides a local Go process only. It has no container image,
-Kubernetes resources, metrics endpoint, Prometheus client, tracing, external
-dependencies, or cluster validation. Those belong to later roadmap stages.
+This stage provides an instrumented local Go process only. It has no container
+image, Kubernetes resources, Prometheus server or scrape configuration,
+dashboard, alert, tracing, or cluster validation. Those belong to later stages.
 
 The configurable identity, health contract, latency, and failure responses are
 the application behaviors that later canary, blue-green, and automated-analysis

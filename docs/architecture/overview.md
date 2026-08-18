@@ -35,9 +35,9 @@ Analysis
     └── FAIL → Abort / Rollback
 ```
 
-This is the target architecture. At Foundation Stage it describes boundaries
-and direction only; none of these runtime integrations has been implemented or
-validated against Kubernetes.
+This is the target platform architecture. The Demo API now exposes a local
+Prometheus application metrics contract, but none of the pictured platform
+integrations has been implemented or validated against Kubernetes.
 
 ## Feature-delivery flow
 
@@ -104,6 +104,7 @@ observable, with documented exception handling.
 
 ## Validation boundary
 
-Static documentation and repository checks can validate this foundation.
-Component interoperability, traffic behavior, automated analysis, rollback,
-and policy enforcement require future integration and live-cluster evidence.
+Static documentation, repository checks, and local application instrumentation
+tests validate the current scope. Prometheus server ingestion, component
+interoperability, traffic behavior, automated analysis, rollback, and policy
+enforcement require future integration and live-cluster evidence.
