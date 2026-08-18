@@ -147,14 +147,12 @@ func testHandler(t *testing.T, behavior Behavior) (http.Handler, *Readiness) {
 	readiness := &Readiness{}
 	readiness.Set(true)
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
-	api := New(version.Identity{
+	identity := version.Identity{
 		Application: "test-api",
 		Version:     "v-test",
 		ReleaseID:   "test-release",
-	}, readiness, logger, behavior, appmetrics.New(version.Identity{
-		Version:   "v-test",
-		ReleaseID: "test-release",
-	}))
+	}
+	api := New(identity, readiness, logger, behavior, appmetrics.New(identity))
 	return api.Handler(), readiness
 }
 
