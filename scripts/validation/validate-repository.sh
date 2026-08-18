@@ -28,6 +28,8 @@ required_files=(
   docs/roadmap.md
   docs/decisions/README.md
   docs/decisions/0000-template.md
+  .github/pull_request_template.md
+  .github/ISSUE_TEMPLATE/implementation-task.md
 )
 
 required_directories=(
@@ -40,6 +42,7 @@ required_directories=(
   load-tests
   scripts
   docs
+  .github
 )
 
 for required_file in "${required_files[@]}"; do
