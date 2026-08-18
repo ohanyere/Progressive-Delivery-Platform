@@ -1,0 +1,55 @@
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+*.jks
+*.keystore
+credentials.json
+secrets.yaml
+secrets.yml
+kubeconfig
+kubeconfig.*
+.kube/
+
+# Terraform
+**/.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+.terraformrc
+terraform.rc
+
+# JavaScript and web applications
+node_modules/
+.next/
+.nuxt/
+dist/
+coverage/
+*.tsbuildinfo
+
+# Compiled output and temporary files
+bin/
+tmp/
+*.out
+*.test
+*.log
+
+# Tool and operating-system metadata
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*~
