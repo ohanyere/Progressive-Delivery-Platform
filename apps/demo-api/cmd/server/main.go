@@ -13,6 +13,7 @@ import (
 
 	"github.com/progressive-delivery/demo-api/internal/config"
 	"github.com/progressive-delivery/demo-api/internal/httpapi"
+	appmetrics "github.com/progressive-delivery/demo-api/internal/metrics"
 	"github.com/progressive-delivery/demo-api/internal/version"
 )
 
@@ -42,10 +43,11 @@ func run(logger *slog.Logger) error {
 		ReleaseID:   cfg.ReleaseID,
 	}
 	readiness := &httpapi.Readiness{}
+	metrics := appmetrics.New(identity)
 	api := httpapi.New(identity, readiness, logger, httpapi.Behavior{
 		ErrorRate: cfg.ErrorRate,
 		Latency:   cfg.Latency,
-	})
+	}, metrics)
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
 		Handler:           api.Handler(),

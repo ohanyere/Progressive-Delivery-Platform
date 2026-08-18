@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	appmetrics "github.com/progressive-delivery/demo-api/internal/metrics"
 	"github.com/progressive-delivery/demo-api/internal/version"
 )
 
@@ -31,6 +32,7 @@ type API struct {
 	readiness *Readiness
 	logger    *slog.Logger
 	behavior  Behavior
+	metrics   *appmetrics.Metrics
 }
 
 // Behavior controls deliberate faults on the business endpoint. Random and
@@ -42,14 +44,14 @@ type Behavior struct {
 	Delay     func(context.Context, time.Duration) error
 }
 
-func New(identity version.Identity, readiness *Readiness, logger *slog.Logger, behavior Behavior) *API {
+func New(identity version.Identity, readiness *Readiness, logger *slog.Logger, behavior Behavior, metrics *appmetrics.Metrics) *API {
 	if behavior.Random == nil {
 		behavior.Random = rand.Float64
 	}
 	if behavior.Delay == nil {
 		behavior.Delay = delayContext
 	}
-	return &API{identity: identity, readiness: readiness, logger: logger, behavior: behavior}
+	return &API{identity: identity, readiness: readiness, logger: logger, behavior: behavior, metrics: metrics}
 }
 
 func (a *API) Handler() http.Handler {
@@ -59,7 +61,11 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("/version", getOnly(a.version))
 	mux.HandleFunc("/api/demo", getOnly(a.demo))
 	mux.HandleFunc("/", a.rootRoute)
-	return mux
+
+	outer := http.NewServeMux()
+	outer.Handle("/metrics", metricsGET(a.metrics.Handler()))
+	outer.Handle("/", a.metrics.Instrument(normalizedRoute, mux))
+	return outer
 }
 
 func (a *API) health(w http.ResponseWriter, _ *http.Request) {
@@ -105,6 +111,7 @@ func (a *API) demo(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if a.behavior.ErrorRate > 0 && a.behavior.Random() < a.behavior.ErrorRate {
+		a.metrics.RecordSimulatedFailure()
 		writeJSON(a.logger, w, http.StatusInternalServerError, struct {
 			Status    string `json:"status"`
 			Error     string `json:"error"`
@@ -130,6 +137,26 @@ func (a *API) demo(w http.ResponseWriter, r *http.Request) {
 		Application: a.identity.Application,
 		Version:     a.identity.Version,
 		ReleaseID:   a.identity.ReleaseID,
+	})
+}
+
+func normalizedRoute(r *http.Request) string {
+	switch r.URL.Path {
+	case "/", "/healthz", "/readyz", "/version", "/api/demo":
+		return r.URL.Path
+	default:
+		return "unknown"
+	}
+}
+
+func metricsGET(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method != http.MethodGet {
+			w.Header().Set("Allow", http.MethodGet)
+			http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
+			return
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 

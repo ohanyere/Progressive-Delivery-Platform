@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	appmetrics "github.com/progressive-delivery/demo-api/internal/metrics"
 	"github.com/progressive-delivery/demo-api/internal/version"
 )
 
@@ -150,7 +151,10 @@ func testHandler(t *testing.T, behavior Behavior) (http.Handler, *Readiness) {
 		Application: "test-api",
 		Version:     "v-test",
 		ReleaseID:   "test-release",
-	}, readiness, logger, behavior)
+	}, readiness, logger, behavior, appmetrics.New(version.Identity{
+		Version:   "v-test",
+		ReleaseID: "test-release",
+	}))
 	return api.Handler(), readiness
 }
 
