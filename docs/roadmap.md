@@ -5,10 +5,14 @@ its deliverables exist and its stated evidence is recorded. Cluster-dependent
 behavior remains `IMPLEMENTED`, not `VALIDATED`, until an integration environment
 is available.
 
+Current progress: Stage 0 and Stage 1 are `IMPLEMENTED`. Stage 1 has local unit,
+static-analysis, and HTTP runtime evidence but has not been validated on
+Kubernetes. Stage 2 and all later stages remain `PLANNED`.
+
 | Stage | Objective and major deliverables | Without a cluster | Cluster integration | Completion evidence |
 | --- | --- | --- | --- | --- |
-| **0 — Repository Foundation** | Establish structure, project contracts, architecture, roadmap, ADR framework, hygiene, and local validation. | Validate files, layout, tracked-file safety, and tooling. | Nothing required. | Clean commits and passing repository validation. |
-| **1 — Demo API** | Build a small reference API with health, readiness, version, and configurable behavior. | Unit tests, linting, and local process tests. | Workload probes and shutdown behavior wait. | Tested API contract and documented commands. |
+| **0 — Repository Foundation (`IMPLEMENTED`)** | Establish structure, project contracts, architecture, roadmap, ADR framework, hygiene, and local validation. | Validate files, layout, tracked-file safety, and tooling. | Nothing required. | Clean commits and passing repository validation. |
+| **1 — Demo API (`IMPLEMENTED`)** | Build a small reference API with health, readiness, version, and configurable behavior. | Unit tests, static analysis, and local process tests passed. | Kubernetes probes and workload lifecycle wait. | Tested API contract, local HTTP evidence, and documented commands. |
 | **2 — Application Observability Contract** | Define metrics, logging, tracing, and release metadata expected from workloads. | Contract and unit tests; schema checks. | Signal ingestion and correlation wait. | Versioned contract with passing fixtures. |
 | **3 — Container Build and Local Runtime** | Add a minimal, non-root image, deterministic build, and local runtime workflow. | Build, inspect, scan, and run the image locally. | Kubernetes runtime security waits. | Reproducible image digest and local smoke-test evidence. |
 | **4 — CI Quality Gates** | Automate formatting, tests, build, scan, SBOM, and artifact evidence. | Exercise workflows and tools where local runners permit. | No cluster required. | Required checks and retained evidence pass for a change. |

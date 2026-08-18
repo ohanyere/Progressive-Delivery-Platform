@@ -51,7 +51,8 @@ Status terms have precise meanings:
 | Area | Status | Evidence |
 | --- | --- | --- |
 | Repository foundation | IMPLEMENTED | Structure, documentation, and repository-only validation |
-| Application and platform capabilities | PLANNED | Defined in the roadmap |
+| Demo API | IMPLEMENTED | Unit tests, static analysis, and local HTTP verification |
+| Remaining platform capabilities | PLANNED | Defined in the roadmap |
 | Kubernetes integrations | PLANNED | Live cluster validation is unavailable |
 
 The platform is being implemented code-first while live Kubernetes cluster
@@ -104,14 +105,15 @@ declared desired state.
 
 ## Cluster-validation status
 
-No live Kubernetes cluster validation has been performed at Foundation Stage.
-Repository checks are local and cluster-independent. Each future integration
-will remain `IMPLEMENTED` until exercised against its required environment.
+No live Kubernetes cluster validation has been performed. The Demo API has been
+tested and exercised as a local process only. Each future integration will
+remain `IMPLEMENTED` until exercised against its required environment.
 
 ## Roadmap
 
 The staged delivery plan is maintained in [docs/roadmap.md](docs/roadmap.md).
-Foundation Stage establishes only the repository and documentation contracts.
+Foundation Stage and Stage 1 establish the repository contracts and local Demo
+API. Later platform capabilities remain planned.
 
 ## Development and contribution notes
 
