@@ -1,10 +1,13 @@
 package httpapi
 
 import (
+	"context"
 	"encoding/json"
 	"log/slog"
+	"math/rand"
 	"net/http"
 	"sync/atomic"
+	"time"
 
 	"github.com/progressive-delivery/demo-api/internal/version"
 )
@@ -27,10 +30,26 @@ type API struct {
 	identity  version.Identity
 	readiness *Readiness
 	logger    *slog.Logger
+	behavior  Behavior
 }
 
-func New(identity version.Identity, readiness *Readiness, logger *slog.Logger) *API {
-	return &API{identity: identity, readiness: readiness, logger: logger}
+// Behavior controls deliberate faults on the business endpoint. Random and
+// Delay are injectable to keep boundary and cancellation tests deterministic.
+type Behavior struct {
+	ErrorRate float64
+	Latency   time.Duration
+	Random    func() float64
+	Delay     func(context.Context, time.Duration) error
+}
+
+func New(identity version.Identity, readiness *Readiness, logger *slog.Logger, behavior Behavior) *API {
+	if behavior.Random == nil {
+		behavior.Random = rand.Float64
+	}
+	if behavior.Delay == nil {
+		behavior.Delay = delayContext
+	}
+	return &API{identity: identity, readiness: readiness, logger: logger, behavior: behavior}
 }
 
 func (a *API) Handler() http.Handler {
@@ -39,7 +58,7 @@ func (a *API) Handler() http.Handler {
 	mux.HandleFunc("/readyz", getOnly(a.ready))
 	mux.HandleFunc("/version", getOnly(a.version))
 	mux.HandleFunc("/api/demo", getOnly(a.demo))
-	mux.HandleFunc("/", getOnly(a.root))
+	mux.HandleFunc("/", a.rootRoute)
 	return mux
 }
 
@@ -73,7 +92,32 @@ func (a *API) root(w http.ResponseWriter, _ *http.Request) {
 	})
 }
 
-func (a *API) demo(w http.ResponseWriter, _ *http.Request) {
+func (a *API) rootRoute(w http.ResponseWriter, r *http.Request) {
+	if r.URL.Path != "/" {
+		writeJSON(a.logger, w, http.StatusNotFound, map[string]string{"error": "not found"})
+		return
+	}
+	getOnly(a.root)(w, r)
+}
+
+func (a *API) demo(w http.ResponseWriter, r *http.Request) {
+	if err := a.behavior.Delay(r.Context(), a.behavior.Latency); err != nil {
+		return
+	}
+	if a.behavior.ErrorRate > 0 && a.behavior.Random() < a.behavior.ErrorRate {
+		writeJSON(a.logger, w, http.StatusInternalServerError, struct {
+			Status    string `json:"status"`
+			Error     string `json:"error"`
+			Version   string `json:"version"`
+			ReleaseID string `json:"releaseId"`
+		}{
+			Status:    "error",
+			Error:     "simulated release failure",
+			Version:   a.identity.Version,
+			ReleaseID: a.identity.ReleaseID,
+		})
+		return
+	}
 	writeJSON(a.logger, w, http.StatusOK, struct {
 		Status      string `json:"status"`
 		Message     string `json:"message"`
@@ -87,6 +131,20 @@ func (a *API) demo(w http.ResponseWriter, _ *http.Request) {
 		Version:     a.identity.Version,
 		ReleaseID:   a.identity.ReleaseID,
 	})
+}
+
+func delayContext(ctx context.Context, duration time.Duration) error {
+	if duration <= 0 {
+		return nil
+	}
+	timer := time.NewTimer(duration)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-timer.C:
+		return nil
+	}
 }
 
 func getOnly(next http.HandlerFunc) http.HandlerFunc {

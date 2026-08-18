@@ -2,6 +2,7 @@ package config
 
 import (
 	"fmt"
+	"math"
 	"os"
 	"strconv"
 	"time"
@@ -44,7 +45,7 @@ func LoadFrom(lookup func(string) (string, bool)) (Config, error) {
 	if err != nil {
 		return Config{}, err
 	}
-	if errorRate < 0 || errorRate > 1 {
+	if math.IsNaN(errorRate) || math.IsInf(errorRate, 0) || errorRate < 0 || errorRate > 1 {
 		return Config{}, fmt.Errorf("ERROR_RATE must be between 0 and 1, got %g", errorRate)
 	}
 
@@ -54,6 +55,9 @@ func LoadFrom(lookup func(string) (string, bool)) (Config, error) {
 	}
 	if latencyMS < 0 {
 		return Config{}, fmt.Errorf("LATENCY_MS must not be negative, got %d", latencyMS)
+	}
+	if int64(latencyMS) > int64(math.MaxInt64/time.Millisecond) {
+		return Config{}, fmt.Errorf("LATENCY_MS is too large, got %d", latencyMS)
 	}
 
 	appName := stringValue(lookup, "APP_NAME", defaultAppName)

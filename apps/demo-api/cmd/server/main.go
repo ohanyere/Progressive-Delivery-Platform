@@ -42,7 +42,10 @@ func run(logger *slog.Logger) error {
 		ReleaseID:   cfg.ReleaseID,
 	}
 	readiness := &httpapi.Readiness{}
-	api := httpapi.New(identity, readiness, logger)
+	api := httpapi.New(identity, readiness, logger, httpapi.Behavior{
+		ErrorRate: cfg.ErrorRate,
+		Latency:   cfg.Latency,
+	})
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
 		Handler:           api.Handler(),
