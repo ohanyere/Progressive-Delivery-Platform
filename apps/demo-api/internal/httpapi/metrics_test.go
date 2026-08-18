@@ -95,6 +95,19 @@ func TestUnknownPathsUseOneBoundedRouteLabel(t *testing.T) {
 	}
 }
 
+func TestHTTPMetricsCaptureNotFoundAndMethodNotAllowed(t *testing.T) {
+	handler, metrics := testHandlerWithMetrics(t, Behavior{})
+	requestEndpoint(handler, http.MethodGet, "/not-a-route")
+	requestEndpoint(handler, http.MethodPost, "/version")
+
+	assertMetricValue(t, metrics, "progressive_demo_api_http_requests_total", map[string]string{
+		"method": "GET", "route": "unknown", "status_code": "404",
+	}, 1)
+	assertMetricValue(t, metrics, "progressive_demo_api_http_requests_total", map[string]string{
+		"method": "POST", "route": "/version", "status_code": "405",
+	}, 1)
+}
+
 func TestInFlightGaugeBalancesBlockedRequest(t *testing.T) {
 	entered := make(chan struct{})
 	release := make(chan struct{})

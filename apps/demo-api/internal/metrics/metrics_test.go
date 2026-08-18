@@ -80,6 +80,25 @@ func TestInstrumentBoundsUncommonHTTPMethods(t *testing.T) {
 	}
 }
 
+func TestInstrumentDefaultsStatusToOKWhenHandlerWritesNothing(t *testing.T) {
+	metrics := New(version.Identity{Version: "v1", ReleaseID: "local"})
+	handler := metrics.Instrument(func(*http.Request) string { return "/healthz" }, http.HandlerFunc(func(http.ResponseWriter, *http.Request) {}))
+	handler.ServeHTTP(httptest.NewRecorder(), httptest.NewRequest(http.MethodGet, "/healthz", nil))
+
+	families, err := metrics.Gatherer().Gather()
+	if err != nil {
+		t.Fatalf("Gather() error = %v", err)
+	}
+	family := metricFamily(families, "progressive_demo_api_http_requests_total")
+	if family == nil || len(family.Metric) != 1 {
+		t.Fatalf("request metric count = %d, want 1", len(family.GetMetric()))
+	}
+	labels := labelsOf(family.Metric[0])
+	if labels["status_code"] != "200" {
+		t.Fatalf("status_code label = %q, want 200", labels["status_code"])
+	}
+}
+
 func metricFamily(families []*dto.MetricFamily, name string) *dto.MetricFamily {
 	for _, family := range families {
 		if family.GetName() == name {
