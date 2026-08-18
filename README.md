@@ -1,0 +1,122 @@
+# Progressive Delivery Platform
+
+A production-oriented, incrementally built platform for safe, observable, and
+auditable application delivery on Kubernetes.
+
+## The problem
+
+Production releases often combine artifact creation, deployment, traffic
+shifting, runtime analysis, and feature exposure into one fragile operation.
+This project will provide reusable platform capabilities that separate those
+concerns, measure release health, and make abort or rollback paths explicit.
+
+## Goals
+
+- Establish Git as the auditable source of desired state.
+- Build immutable, scanned, signed, and traceable artifacts.
+- Support canary, blue-green, and experimental delivery patterns.
+- Automate health analysis, promotion, abort, and rollback.
+- Make metrics, logs, traces, and release events available to operators.
+- Separate deployment progression from feature-flag progression.
+- Enforce reusable security and policy controls.
+- Provide reproducible infrastructure and a developer-facing workflow.
+
+## Architecture direction
+
+The intended path is source control through CI quality and supply-chain gates,
+an artifact registry, a GitOps desired-state update, Argo CD reconciliation,
+and Argo Rollouts-managed delivery on Kubernetes. Istio will manage traffic;
+Prometheus and the observability stack will provide analysis signals. Feature
+delivery will use OpenFeature so applications are not coupled to one provider.
+
+See [the architecture overview](docs/architecture/overview.md) and
+[engineering principles](docs/architecture/principles.md).
+
+## Planned capabilities
+
+The roadmap includes a demo API, container packaging, CI gates, Helm, Argo CD,
+Argo Rollouts, Istio, automated analysis, Prometheus, Grafana, Loki,
+OpenTelemetry, feature flags, supply-chain security, Kyverno, notifications,
+Terraform, a developer portal, load tests, failure injection, and operational
+runbooks. These are planned capabilities, not claims about current behavior.
+
+## Implementation status
+
+Status terms have precise meanings:
+
+- `PLANNED` — architecture or scope is agreed, but implementation has not started.
+- `IMPLEMENTED` — code or configuration exists and available static or unit validation has passed.
+- `VALIDATED` — functionality has been exercised in its required runtime or integration environment.
+
+| Area | Status | Evidence |
+| --- | --- | --- |
+| Repository foundation | IMPLEMENTED | Structure, documentation, and repository-only validation |
+| Application and platform capabilities | PLANNED | Defined in the roadmap |
+| Kubernetes integrations | PLANNED | Live cluster validation is unavailable |
+
+The platform is being implemented code-first while live Kubernetes cluster
+validation is temporarily unavailable. Nothing in this repository should be
+interpreted as production-validated until its status is explicitly `VALIDATED`.
+
+## Repository structure
+
+| Path | Responsibility |
+| --- | --- |
+| `apps/` | Application and developer portal source |
+| `platform/` | Shared platform component configuration |
+| `deploy/` | Application packaging and delivery strategies |
+| `gitops/` | Desired state organized by applications, platform, and environment |
+| `infra/` | Reproducible infrastructure definitions |
+| `tests/` | Unit through end-to-end verification |
+| `load-tests/` | Performance and resilience workloads |
+| `scripts/` | Bootstrap, validation, demo, and cleanup automation |
+| `docs/` | Architecture, decisions, practices, and runbooks |
+| `.github/` | Collaboration and, in a later stage, CI configuration |
+
+## Development philosophy
+
+Work proceeds one roadmap stage at a time. Each change should be small,
+reviewable, documented, and supported by the strongest validation currently
+available. Runtime claims require runtime evidence; placeholders must never
+report false success.
+
+## Testing strategy
+
+Fast static and unit checks will run before slower integration and manifest
+tests. Delivery behavior, policy behavior, and end-to-end workflows will gain
+dedicated suites. Cluster-dependent checks remain pending until a suitable
+environment is available and their results can be recorded honestly.
+
+## Security philosophy
+
+Use least privilege, immutable artifacts, provenance, automated scanning,
+policy enforcement, and secret-safe defaults. Credentials, kubeconfigs,
+private keys, generated secrets, and Terraform state must never be committed.
+Security controls will be testable and auditable rather than relying on manual
+convention alone.
+
+## GitOps philosophy
+
+Git records reviewed desired-state changes and Argo CD will reconcile them.
+CI will build and verify artifacts but will not directly deploy production
+workloads. Emergency procedures must preserve an auditable path back to the
+declared desired state.
+
+## Cluster-validation status
+
+No live Kubernetes cluster validation has been performed at Foundation Stage.
+Repository checks are local and cluster-independent. Each future integration
+will remain `IMPLEMENTED` until exercised against its required environment.
+
+## Roadmap
+
+The staged delivery plan is maintained in [docs/roadmap.md](docs/roadmap.md).
+Foundation Stage establishes only the repository and documentation contracts.
+
+## Development and contribution notes
+
+Start with `make help`, then run `make validate` before proposing a change.
+Keep changes scoped to one roadmap objective, update status and evidence when
+behavior changes, and document architecture-impacting choices with an ADR.
+Never commit a local `.env`; copy `.env.example` when local configuration is
+introduced in a future stage.
