@@ -6,12 +6,13 @@ DEMO_API_IMAGE ?= progressive-demo-api:local
 IMAGE_REVISION ?= $(shell git rev-parse --verify HEAD 2>/dev/null || printf unknown)
 
 help: ## List available foundation commands
-	@awk 'BEGIN {FS = ":.*## "; printf "Progressive Delivery Platform targets:\n\n"} /^[a-zA-Z_-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*## "; printf "Progressive Delivery Platform targets:\n\n"} /^[a-zA-Z_-]+:.*## / {printf "  %-28s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 status: ## Show repository and implementation status
 	@echo "Foundation: IMPLEMENTED (repository validation available)"
 	@echo "Demo API: IMPLEMENTED (local validation available)"
 	@echo "Application metrics contract: IMPLEMENTED (local validation available)"
+	@echo "Container build and local runtime: VALIDATED (local Docker runtime)"
 	@echo "Remaining platform capabilities: PLANNED"
 	@echo "Cluster integrations: PLANNED (not runtime validated)"
 	@git status --short --branch

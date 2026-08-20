@@ -34,6 +34,62 @@ It intentionally does not impose a blanket response-write timeout because that
 would conflict with configurable latency experiments; request cancellation and
 the bounded shutdown context still constrain in-flight work.
 
+## Run in a container
+
+Docker builds a Linux binary with Go 1.25, `CGO_ENABLED=0`, `-trimpath`, and
+stripped symbol/debug tables, then copies only that binary into a distroless
+runtime image. Build the default local image from the repository root:
+
+```bash
+make demo-api-image-build
+```
+
+Run a healthy release on `http://localhost:8080`:
+
+```bash
+docker run --rm --read-only \
+  -p 8080:8080 \
+  -e APP_VERSION=v1-container \
+  -e RELEASE_ID=healthy-container \
+  -e ERROR_RATE=0 \
+  -e LATENCY_MS=0 \
+  progressive-demo-api:local
+```
+
+The image does not bake in runtime configuration; all variables in the table
+below continue to be read from the container environment. A deliberately
+broken release uses `ERROR_RATE=1`, while a slow release uses a value such as
+`LATENCY_MS=300`. For example:
+
+```bash
+docker run --rm -p 8080:8080 -e ERROR_RATE=1 progressive-demo-api:local
+docker run --rm -p 8080:8080 -e LATENCY_MS=300 progressive-demo-api:local
+```
+
+Inspect the configured user, entrypoint, port, labels, architecture, and size:
+
+```bash
+make demo-api-image-inspect
+```
+
+The final distroless image runs as `nonroot:nonroot`, contains no shell or
+package manager, and has no Go toolchain or application source. The service
+does not write to its filesystem and has been validated with a read-only root.
+Docker sends SIGTERM directly to the exec-form entrypoint; `docker stop` should
+produce both `shutdown started` and `shutdown completed` JSON log entries.
+
+To build the image and exercise healthy, failure, latency, metrics, invalid
+configuration, shutdown, read-only, and resource-constrained behavior:
+
+```bash
+make demo-api-container-check
+```
+
+The validator publishes on ephemeral loopback ports and removes its temporary
+containers on success or failure. See
+[container runtime validation](../../docs/testing/container-runtime.md) for the
+locally observed evidence.
+
 ### Release examples
 
 Healthy release:

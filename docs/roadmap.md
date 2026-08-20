@@ -5,17 +5,18 @@ its deliverables exist and its stated evidence is recorded. Cluster-dependent
 behavior remains `IMPLEMENTED`, not `VALIDATED`, until an integration environment
 is available.
 
-Current progress: Stages 0, 1, and 2 are `IMPLEMENTED`. The Demo API and its
-metrics contract have local unit, static-analysis, and HTTP runtime evidence but
-have not been validated on Kubernetes or integrated with a Prometheus server.
-Stage 3 and all later stages remain `PLANNED`.
+Current progress: Stages 0, 1, and 2 are `IMPLEMENTED`, and Stage 3 is
+`VALIDATED` in the local Docker runtime. The Demo API and its metrics contract
+have local unit, static-analysis, HTTP, and container evidence but have not been
+validated on Kubernetes or integrated with a Prometheus server. Stage 4 and all
+later stages remain `PLANNED`.
 
 | Stage | Objective and major deliverables | Without a cluster | Cluster integration | Completion evidence |
 | --- | --- | --- | --- | --- |
 | **0 — Repository Foundation (`IMPLEMENTED`)** | Establish structure, project contracts, architecture, roadmap, ADR framework, hygiene, and local validation. | Validate files, layout, tracked-file safety, and tooling. | Nothing required. | Clean commits and passing repository validation. |
 | **1 — Demo API (`IMPLEMENTED`)** | Build a small reference API with health, readiness, version, and configurable behavior. | Unit tests, static analysis, and local process tests passed. | Kubernetes probes and workload lifecycle wait. | Tested API contract, local HTTP evidence, and documented commands. |
 | **2 — Application Observability Contract (`IMPLEMENTED`)** | Define Prometheus request, latency, concurrency, failure, and build-identity metrics for the Demo API. | Contract tests, static analysis, and local exposition checks passed. | Prometheus scraping, workload scoping, and cluster analysis wait. | Versioned metric/SLI contract with passing deterministic tests and local HTTP evidence. |
-| **3 — Container Build and Local Runtime** | Add a minimal, non-root image, deterministic build, and local runtime workflow. | Build, inspect, scan, and run the image locally. | Kubernetes runtime security waits. | Reproducible image digest and local smoke-test evidence. |
+| **3 — Container Build and Local Runtime (`VALIDATED`)** | Add a minimal, non-root image, deterministic build, and local runtime workflow. | Multi-stage image build, inspection, and healthy/failure/latency/runtime validation passed locally. | Kubernetes runtime security waits. | Distroless non-root image and passing repeatable local container suite. |
 | **4 — CI Quality Gates** | Automate formatting, tests, build, scan, SBOM, and artifact evidence. | Exercise workflows and tools where local runners permit. | No cluster required. | Required checks and retained evidence pass for a change. |
 | **5 — Helm Application Packaging** | Package the demo API with values, schemas, and safe workload defaults. | Helm lint, template, schema, and manifest tests. | API compatibility and workload behavior wait. | Reproducible rendering and passing static tests. |
 | **6 — Argo Rollouts Foundation** | Introduce rollout CRDs as an explicit application deployment contract. | Render and schema-test rollout resources. | Controller reconciliation waits. | Static tests pass; cluster status remains unvalidated. |

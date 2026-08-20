@@ -53,6 +53,7 @@ Status terms have precise meanings:
 | Repository foundation | IMPLEMENTED | Structure, documentation, and repository-only validation |
 | Demo API | IMPLEMENTED | Unit tests, static analysis, and local HTTP verification |
 | Application metrics contract | IMPLEMENTED | Prometheus instrumentation, contract tests, and local exposition verification |
+| Container build and local runtime | VALIDATED | Minimal non-root image and passing local Docker runtime suite |
 | Remaining platform capabilities | PLANNED | Defined in the roadmap |
 | Kubernetes integrations | PLANNED | Live cluster validation is unavailable |
 
@@ -107,15 +108,17 @@ declared desired state.
 ## Cluster-validation status
 
 No live Kubernetes cluster validation has been performed. The Demo API and its
-metrics contract have been tested and exercised as a local process only. No
-Prometheus server integration exists. Each future integration will remain
-`IMPLEMENTED` until exercised against its required environment.
+metrics contract have been exercised as both a local process and a local
+distroless container. No Prometheus server integration exists. Each future
+integration will remain `IMPLEMENTED` until exercised against its required
+environment.
 
 ## Roadmap
 
 The staged delivery plan is maintained in [docs/roadmap.md](docs/roadmap.md).
-Stages 0–2 establish the repository, local Demo API, and application metrics
-contract. Later platform capabilities remain planned.
+Stages 0–3 establish the repository, local Demo API, application metrics
+contract, and production-oriented local container. Later platform capabilities
+remain planned.
 
 ## Development and contribution notes
 
