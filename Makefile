@@ -1,6 +1,9 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help status validate format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check
+.PHONY: help status validate format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check
+
+DEMO_API_IMAGE ?= progressive-demo-api:local
+IMAGE_REVISION ?= $(shell git rev-parse --verify HEAD 2>/dev/null || printf unknown)
 
 help: ## List available foundation commands
 	@awk 'BEGIN {FS = ":.*## "; printf "Progressive Delivery Platform targets:\n\n"} /^[a-zA-Z_-]+:.*## / {printf "  %-12s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -45,3 +48,17 @@ demo-api-check: demo-api-test demo-api-vet ## Run all Demo API checks
 		echo "$$unformatted" >&2; \
 		exit 1; \
 	fi
+
+demo-api-image-build: ## Build the local Demo API container image
+	@docker build --build-arg IMAGE_REVISION=$(IMAGE_REVISION) --tag $(DEMO_API_IMAGE) apps/demo-api
+
+demo-api-image-inspect: ## Inspect the local Demo API container image
+	@docker image inspect $(DEMO_API_IMAGE)
+
+demo-api-container-run: ## Run the Demo API container on localhost:8080
+	@docker run --rm --read-only --publish 8080:8080 \
+		--env APP_VERSION=v1 --env RELEASE_ID=local-container \
+		--env ERROR_RATE=0 --env LATENCY_MS=0 $(DEMO_API_IMAGE)
+
+demo-api-container-check: ## Build and validate the Demo API container locally
+	@DEMO_API_IMAGE=$(DEMO_API_IMAGE) ./scripts/validation/validate-demo-container.sh
