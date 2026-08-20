@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+.idea
+.vscode
+*.log
+*.out
+*.swp
+*.test
+*~
+bin
+coverage
+tmp
+README.md
