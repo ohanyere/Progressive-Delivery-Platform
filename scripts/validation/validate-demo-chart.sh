@@ -182,6 +182,11 @@ digest_manifest="${temporary_dir}/digest.yaml"
 blue_green_manifest="${temporary_dir}/blue-green.yaml"
 blue_green_delay_manifest="${temporary_dir}/blue-green-delay.yaml"
 blue_green_long_name_manifest="${temporary_dir}/blue-green-long-name.yaml"
+blue_green_healthy_manifest="${temporary_dir}/blue-green-healthy.yaml"
+blue_green_broken_manifest="${temporary_dir}/blue-green-broken.yaml"
+blue_green_slow_manifest="${temporary_dir}/blue-green-slow.yaml"
+blue_green_tagged_manifest="${temporary_dir}/blue-green-tagged.yaml"
+blue_green_digest_manifest="${temporary_dir}/blue-green-digest.yaml"
 
 helm template demo-api "${CHART_DIR}" >"${default_manifest}"
 helm template healthy "${CHART_DIR}" \
@@ -214,6 +219,33 @@ helm template blue-green-delay "${CHART_DIR}" \
 helm template blue-green-long-name "${CHART_DIR}" \
   --set delivery.strategy=blueGreen \
   --set fullnameOverride=progressive-demo-api-production-name-near-maximum-length-123456 >"${blue_green_long_name_manifest}"
+helm template blue-green-healthy "${CHART_DIR}" \
+  --set delivery.strategy=blueGreen \
+  --set application.version=v2 \
+  --set application.releaseId=healthy-candidate \
+  --set application.errorRate=0 \
+  --set application.latencyMs=0 >"${blue_green_healthy_manifest}"
+helm template blue-green-broken "${CHART_DIR}" \
+  --set delivery.strategy=blueGreen \
+  --set application.version=v3-broken \
+  --set application.releaseId=broken \
+  --set application.errorRate=1 \
+  --set application.latencyMs=0 >"${blue_green_broken_manifest}"
+helm template blue-green-slow "${CHART_DIR}" \
+  --set delivery.strategy=blueGreen \
+  --set application.version=v4-slow \
+  --set application.releaseId=slow \
+  --set application.errorRate=0 \
+  --set application.latencyMs=300 >"${blue_green_slow_manifest}"
+helm template blue-green-tagged "${CHART_DIR}" \
+  --set delivery.strategy=blueGreen \
+  --set image.repository=registry.example.com/team/demo-api \
+  --set image.tag=v2 >"${blue_green_tagged_manifest}"
+helm template blue-green-digest "${CHART_DIR}" \
+  --set delivery.strategy=blueGreen \
+  --set image.repository=registry.example.com/team/demo-api \
+  --set image.tag=ignored \
+  --set-string "image.digest=${TEST_DIGEST}" >"${blue_green_digest_manifest}"
 for manifest in \
   "${default_manifest}" "${healthy_manifest}" "${broken_manifest}" \
   "${slow_manifest}" "${tagged_manifest}" "${digest_manifest}"; do
@@ -222,6 +254,12 @@ done
 assert_rollout_structure "${blue_green_manifest}" blueGreen
 assert_rollout_structure "${blue_green_delay_manifest}" blueGreen 60
 assert_rollout_structure "${blue_green_long_name_manifest}" blueGreen
+for manifest in \
+  "${blue_green_healthy_manifest}" "${blue_green_broken_manifest}" \
+  "${blue_green_slow_manifest}" "${blue_green_tagged_manifest}" \
+  "${blue_green_digest_manifest}"; do
+  assert_rollout_structure "${manifest}" blueGreen
+done
 
 assert_contains "${default_manifest}" 'maxSurge: "25%"'
 assert_contains "${default_manifest}" 'maxUnavailable: 0'
@@ -239,10 +277,22 @@ assert_contains "${slow_manifest}" 'value: "slow"'
 assert_contains "${slow_manifest}" 'value: "300"'
 assert_contains "${tagged_manifest}" 'image: "registry.example.com/team/demo-api:v2"'
 assert_contains "${digest_manifest}" "image: \"registry.example.com/team/demo-api@${TEST_DIGEST}\""
-if grep -Fq 'demo-api:ignored@' "${digest_manifest}"; then
-  echo "digest rendering incorrectly included the image tag" >&2
-  exit 1
-fi
+assert_contains "${blue_green_healthy_manifest}" 'value: "v2"'
+assert_contains "${blue_green_healthy_manifest}" 'value: "healthy-candidate"'
+assert_contains "${blue_green_broken_manifest}" 'value: "v3-broken"'
+assert_contains "${blue_green_broken_manifest}" 'value: "broken"'
+assert_contains "${blue_green_broken_manifest}" 'value: "1"'
+assert_contains "${blue_green_slow_manifest}" 'value: "v4-slow"'
+assert_contains "${blue_green_slow_manifest}" 'value: "slow"'
+assert_contains "${blue_green_slow_manifest}" 'value: "300"'
+assert_contains "${blue_green_tagged_manifest}" 'image: "registry.example.com/team/demo-api:v2"'
+assert_contains "${blue_green_digest_manifest}" "image: \"registry.example.com/team/demo-api@${TEST_DIGEST}\""
+for manifest in "${digest_manifest}" "${blue_green_digest_manifest}"; do
+  if grep -Fq 'demo-api:ignored@' "${manifest}"; then
+    echo "digest rendering incorrectly included the image tag" >&2
+    exit 1
+  fi
+done
 
 assert_rejected error-rate --set application.errorRate=2
 assert_rejected latency --set application.latencyMs=-100
