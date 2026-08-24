@@ -1,0 +1,109 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ClusterAnalysisTemplate
+metadata:
+  name: standard-production
+spec:
+  args:
+    - name: namespace
+    - name: application-name
+    - name: canary-hash
+  metrics:
+    - name: minimum-request-sample
+      count: 5
+      interval: 30s
+      failureLimit: 2
+      consecutiveSuccessLimit: 3
+      successCondition: len(result) == 1 && !isNaN(result[0]) && result[0] >= 20
+      failureCondition: len(result) == 1 && !isNaN(result[0]) && result[0] == 0
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            sum(
+              increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.canary-hash }}",
+                route="/api/demo"
+              }[2m])
+            )
+    - name: http-error-rate
+      count: 5
+      interval: 30s
+      failureLimit: 2
+      consecutiveSuccessLimit: 3
+      successCondition: len(result) == 1 && !isNaN(result[0]) && result[0] <= 0.01
+      failureCondition: len(result) == 1 && !isNaN(result[0]) && result[0] > 0.01
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            sum(
+              increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.canary-hash }}",
+                route="/api/demo",
+                status_code=~"5.."
+              }[2m])
+            )
+            /
+            sum(
+              increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.canary-hash }}",
+                route="/api/demo"
+              }[2m])
+            )
+    - name: http-success-rate
+      count: 5
+      interval: 30s
+      failureLimit: 2
+      consecutiveSuccessLimit: 3
+      successCondition: len(result) == 1 && !isNaN(result[0]) && result[0] >= 0.99
+      failureCondition: len(result) == 1 && !isNaN(result[0]) && result[0] < 0.99
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            sum(
+              increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.canary-hash }}",
+                route="/api/demo",
+                status_code=~"2.."
+              }[2m])
+            )
+            /
+            sum(
+              increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.canary-hash }}",
+                route="/api/demo"
+              }[2m])
+            )
+    - name: p95-request-latency
+      count: 5
+      interval: 30s
+      failureLimit: 2
+      consecutiveSuccessLimit: 3
+      successCondition: len(result) == 1 && !isNaN(result[0]) && result[0] <= 0.500
+      failureCondition: len(result) == 1 && !isNaN(result[0]) && result[0] > 0.500
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            histogram_quantile(
+              0.95,
+              sum by (le) (
+                rate(progressive_demo_api_http_request_duration_seconds_bucket{
+                  namespace="{{ args.namespace }}",
+                  app="{{ args.application-name }}",
+                  rollouts_pod_template_hash="{{ args.canary-hash }}",
+                  route="/api/demo"
+                }[2m])
+              )
+            )
