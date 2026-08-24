@@ -1,0 +1,17 @@
+installCRDs: true
+keepCRDs: true
+clusterInstall: true
+createClusterAggregateRoles: true
+
+controller:
+  replicas: 2
+  metrics:
+    enabled: false
+    serviceMonitor:
+      enabled: false
+
+providerRBAC:
+  enabled: false
+
+dashboard:
+  enabled: false
