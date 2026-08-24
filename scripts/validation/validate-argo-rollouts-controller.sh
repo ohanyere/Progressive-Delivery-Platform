@@ -62,8 +62,11 @@ fi
 "${ROOT_DIR}/scripts/validation/validate-analysis-policy.sh"
 
 application_manifest="${temporary_dir}/application.yaml"
+blue_green_manifest="${temporary_dir}/blue-green-application.yaml"
 helm template demo-api "${APPLICATION_CHART_DIR}" >"${application_manifest}"
-python3 - "${rendered_manifest}" "${application_manifest}" "${ANALYSIS_POLICY_FILE}" <<'PY'
+helm template demo-api "${APPLICATION_CHART_DIR}" \
+  --set delivery.strategy=blueGreen >"${blue_green_manifest}"
+python3 - "${rendered_manifest}" "${application_manifest}" "${blue_green_manifest}" "${ANALYSIS_POLICY_FILE}" <<'PY'
 import sys
 
 import jsonschema
@@ -74,6 +77,8 @@ with open(sys.argv[1], encoding="utf-8") as stream:
 with open(sys.argv[2], encoding="utf-8") as stream:
     application_resources = [document for document in yaml.safe_load_all(stream) if document]
 with open(sys.argv[3], encoding="utf-8") as stream:
+    blue_green_resources = [document for document in yaml.safe_load_all(stream) if document]
+with open(sys.argv[4], encoding="utf-8") as stream:
     analysis_policy = yaml.safe_load(stream)
 
 def crd_schema(name):
@@ -86,8 +91,10 @@ def crd_schema(name):
     version = next(version for version in crd["spec"]["versions"] if version["name"] == "v1alpha1")
     return version["schema"]["openAPIV3Schema"]
 
-rollout = next(resource for resource in application_resources if resource.get("kind") == "Rollout")
-jsonschema.Draft7Validator(crd_schema("rollouts.argoproj.io")).validate(rollout)
+rollout_schema = crd_schema("rollouts.argoproj.io")
+for resources in (application_resources, blue_green_resources):
+    rollout = next(resource for resource in resources if resource.get("kind") == "Rollout")
+    jsonschema.Draft7Validator(rollout_schema).validate(rollout)
 jsonschema.Draft7Validator(
     crd_schema("clusteranalysistemplates.argoproj.io")
 ).validate(analysis_policy)
@@ -125,5 +132,5 @@ if grep -Fq 'app.kubernetes.io/component: rollouts-metrics' "${rendered_manifest
 fi
 
 echo "Verified Argo Rollouts chart ${actual_chart_version} with appVersion ${actual_app_version}."
-echo "Verified the Rollout and ClusterAnalysisTemplate against pinned CRD schemas."
+echo "Verified Canary/Blue-Green Rollouts and ClusterAnalysisTemplate against pinned CRD schemas."
 echo "Argo Rollouts controller rendering validation passed."

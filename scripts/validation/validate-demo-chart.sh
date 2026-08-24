@@ -41,7 +41,9 @@ assert_rejected() {
 
 assert_rollout_structure() {
   local manifest="$1"
-  python3 - "${manifest}" <<'PY'
+  local expected_strategy="$2"
+  local expected_scale_down_delay="${3:-30}"
+  python3 - "${manifest}" "${expected_strategy}" "${expected_scale_down_delay}" <<'PY'
 import sys
 
 import yaml
@@ -49,71 +51,93 @@ import yaml
 with open(sys.argv[1], encoding="utf-8") as stream:
     resources = [document for document in yaml.safe_load_all(stream) if document]
 
-assert sorted(resource["kind"] for resource in resources) == ["Rollout", "Service"]
+expected_strategy = sys.argv[2]
+expected_scale_down_delay = int(sys.argv[3])
+expected_kinds = ["Rollout", "Service"] if expected_strategy == "canary" else ["Rollout", "Service", "Service"]
+assert sorted(resource["kind"] for resource in resources) == expected_kinds
 
 rollout = next(resource for resource in resources if resource["kind"] == "Rollout")
-service = next(resource for resource in resources if resource["kind"] == "Service")
+services = [resource for resource in resources if resource["kind"] == "Service"]
 assert rollout["apiVersion"] == "argoproj.io/v1alpha1"
 
 selector = rollout["spec"]["selector"]["matchLabels"]
 pod_labels = rollout["spec"]["template"]["metadata"]["labels"]
-assert selector == service["spec"]["selector"]
 assert all(pod_labels[key] == value for key, value in selector.items())
+assert all(service["spec"]["selector"] == selector for service in services)
+assert all("rollouts-pod-template-hash" not in service["spec"]["selector"] for service in services)
 
 strategy = rollout["spec"]["strategy"]
-assert set(strategy) == {"canary"}
-canary = strategy["canary"]
+assert set(strategy) == {expected_strategy}
 
 analysis = {
-    "analysis": {
-        "templates": [
-            {"templateName": "standard-production", "clusterScope": True}
-        ],
-        "args": [
-            {
-                "name": "namespace",
-                "valueFrom": {"fieldRef": {"fieldPath": "metadata.namespace"}},
+    "templates": [{"templateName": "standard-production", "clusterScope": True}],
+    "args": [
+        {
+            "name": "namespace",
+            "valueFrom": {"fieldRef": {"fieldPath": "metadata.namespace"}},
+        },
+        {
+            "name": "application-name",
+            "valueFrom": {
+                "fieldRef": {
+                    "fieldPath": "metadata.labels['app.kubernetes.io/name']"
+                }
             },
-            {
-                "name": "application-name",
-                "valueFrom": {
-                    "fieldRef": {
-                        "fieldPath": "metadata.labels['app.kubernetes.io/name']"
-                    }
-                },
-            },
-            {
-                "name": "canary-hash",
-                "valueFrom": {"podTemplateHashValue": "Latest"},
-            },
-        ],
-    }
+        },
+        {
+            "name": "candidate-hash",
+            "valueFrom": {"podTemplateHashValue": "Latest"},
+        },
+    ],
 }
-expected_steps = [
-    {"setWeight": 5},
-    {"pause": {"duration": "2m"}},
-    analysis,
-    {"setWeight": 20},
-    {"pause": {"duration": "5m"}},
-    analysis,
-    {"setWeight": 50},
-    {"pause": {"duration": "5m"}},
-    analysis,
-    {"pause": {}},
-    {"setWeight": 75},
-    {"pause": {"duration": "5m"}},
-    analysis,
-    {"setWeight": 100},
-]
-assert canary["steps"] == expected_steps
-assert "analysis" not in canary, "background analysis is forbidden"
+
+if expected_strategy == "canary":
+    canary = strategy["canary"]
+    analysis_step = {"analysis": analysis}
+    expected_steps = [
+        {"setWeight": 5},
+        {"pause": {"duration": "2m"}},
+        analysis_step,
+        {"setWeight": 20},
+        {"pause": {"duration": "5m"}},
+        analysis_step,
+        {"setWeight": 50},
+        {"pause": {"duration": "5m"}},
+        analysis_step,
+        {"pause": {}},
+        {"setWeight": 75},
+        {"pause": {"duration": "5m"}},
+        analysis_step,
+        {"setWeight": 100},
+    ]
+    assert canary["steps"] == expected_steps
+    assert "analysis" not in canary, "background analysis is forbidden"
+    assert canary["steps"][9] == {"pause": {}}
+else:
+    blue_green = strategy["blueGreen"]
+    active_name = rollout["metadata"]["name"]
+    preview_name = f"{active_name}-preview"
+    assert {service["metadata"]["name"] for service in services} == {
+        active_name,
+        preview_name,
+    }
+    assert blue_green == {
+        "activeService": active_name,
+        "previewService": preview_name,
+        "autoPromotionEnabled": False,
+        "scaleDownDelaySeconds": expected_scale_down_delay,
+        "prePromotionAnalysis": analysis,
+        "postPromotionAnalysis": analysis,
+    }
+    assert "autoPromotionSeconds" not in blue_green
+    assert "previewReplicaCount" not in blue_green
 
 forbidden_keys = {
     "trafficRouting",
     "stableService",
     "canaryService",
-    "blueGreen",
     "rollbackWindow",
+    "experiment",
 }
 
 def assert_boundary(value):
@@ -126,7 +150,6 @@ def assert_boundary(value):
             assert_boundary(nested)
 
 assert_boundary(rollout)
-assert canary["steps"][9] == {"pause": {}}
 PY
 }
 
@@ -153,6 +176,8 @@ broken_manifest="${temporary_dir}/broken.yaml"
 slow_manifest="${temporary_dir}/slow.yaml"
 tagged_manifest="${temporary_dir}/tagged.yaml"
 digest_manifest="${temporary_dir}/digest.yaml"
+blue_green_manifest="${temporary_dir}/blue-green.yaml"
+blue_green_delay_manifest="${temporary_dir}/blue-green-delay.yaml"
 
 helm template demo-api "${CHART_DIR}" >"${default_manifest}"
 helm template healthy "${CHART_DIR}" \
@@ -177,11 +202,18 @@ helm template digest "${CHART_DIR}" \
   --set image.repository=registry.example.com/team/demo-api \
   --set image.tag=ignored \
   --set-string "image.digest=${TEST_DIGEST}" >"${digest_manifest}"
+helm template blue-green "${CHART_DIR}" \
+  --set delivery.strategy=blueGreen >"${blue_green_manifest}"
+helm template blue-green-delay "${CHART_DIR}" \
+  --set delivery.strategy=blueGreen \
+  --set delivery.blueGreen.scaleDownDelaySeconds=60 >"${blue_green_delay_manifest}"
 for manifest in \
   "${default_manifest}" "${healthy_manifest}" "${broken_manifest}" \
   "${slow_manifest}" "${tagged_manifest}" "${digest_manifest}"; do
-  assert_rollout_structure "${manifest}"
+  assert_rollout_structure "${manifest}" canary
 done
+assert_rollout_structure "${blue_green_manifest}" blueGreen
+assert_rollout_structure "${blue_green_delay_manifest}" blueGreen 60
 
 assert_contains "${default_manifest}" 'maxSurge: "25%"'
 assert_contains "${default_manifest}" 'maxUnavailable: 0'
@@ -212,7 +244,11 @@ assert_rejected digest --set-string image.digest=sha256:not-a-digest
 assert_rejected revision-history --set rollout.revisionHistoryLimit=0
 assert_rejected progress-deadline --set rollout.progressDeadlineSeconds=0
 assert_rejected max-surge --set-string rollout.maxSurge=101%
-assert_rejected canary-profile --set rollout.canary.profile=unapproved
+assert_rejected delivery-strategy --set delivery.strategy=rolling
+assert_rejected delivery-profile --set delivery.profile=unapproved
+assert_rejected scale-down-delay --set delivery.blueGreen.scaleDownDelaySeconds=29
+assert_rejected scale-down-delay-type --set-string delivery.blueGreen.scaleDownDelaySeconds=thirty
+assert_rejected legacy-canary-profile --set rollout.canary.profile=standard-production
 assert_rejected legacy-raw-steps --set-json 'rollout.canary.steps=[{"setWeight":100}]'
 
 echo "Demo API Helm chart validation passed."
