@@ -40,7 +40,7 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end }}
 
 {{- define "progressive-demo-api.previewServiceName" -}}
-{{- printf "%s-preview" (include "progressive-demo-api.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- printf "%s-preview" (include "progressive-demo-api.fullname" . | trunc 55 | trimSuffix "-") -}}
 {{- end }}
 
 {{- define "progressive-demo-api.analysis" -}}

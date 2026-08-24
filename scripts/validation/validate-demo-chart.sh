@@ -116,7 +116,10 @@ if expected_strategy == "canary":
 else:
     blue_green = strategy["blueGreen"]
     active_name = rollout["metadata"]["name"]
-    preview_name = f"{active_name}-preview"
+    preview_name = blue_green["previewService"]
+    assert preview_name != active_name
+    assert preview_name.endswith("-preview")
+    assert len(preview_name) <= 63
     assert {service["metadata"]["name"] for service in services} == {
         active_name,
         preview_name,
@@ -178,6 +181,7 @@ tagged_manifest="${temporary_dir}/tagged.yaml"
 digest_manifest="${temporary_dir}/digest.yaml"
 blue_green_manifest="${temporary_dir}/blue-green.yaml"
 blue_green_delay_manifest="${temporary_dir}/blue-green-delay.yaml"
+blue_green_long_name_manifest="${temporary_dir}/blue-green-long-name.yaml"
 
 helm template demo-api "${CHART_DIR}" >"${default_manifest}"
 helm template healthy "${CHART_DIR}" \
@@ -207,6 +211,9 @@ helm template blue-green "${CHART_DIR}" \
 helm template blue-green-delay "${CHART_DIR}" \
   --set delivery.strategy=blueGreen \
   --set delivery.blueGreen.scaleDownDelaySeconds=60 >"${blue_green_delay_manifest}"
+helm template blue-green-long-name "${CHART_DIR}" \
+  --set delivery.strategy=blueGreen \
+  --set fullnameOverride=progressive-demo-api-production-name-near-maximum-length-123456 >"${blue_green_long_name_manifest}"
 for manifest in \
   "${default_manifest}" "${healthy_manifest}" "${broken_manifest}" \
   "${slow_manifest}" "${tagged_manifest}" "${digest_manifest}"; do
@@ -214,6 +221,7 @@ for manifest in \
 done
 assert_rollout_structure "${blue_green_manifest}" blueGreen
 assert_rollout_structure "${blue_green_delay_manifest}" blueGreen 60
+assert_rollout_structure "${blue_green_long_name_manifest}" blueGreen
 
 assert_contains "${default_manifest}" 'maxSurge: "25%"'
 assert_contains "${default_manifest}" 'maxUnavailable: 0'
