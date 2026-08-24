@@ -4,6 +4,7 @@ set -euo pipefail
 
 readonly ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly PLATFORM_DIR="${ROOT_DIR}/platform/argo-rollouts"
+readonly APPLICATION_CHART_DIR="${ROOT_DIR}/deploy/helm/demo-api"
 readonly VERSION_FILE="${PLATFORM_DIR}/version.env"
 readonly CHART_REPOSITORY="https://argoproj.github.io/argo-helm"
 
@@ -52,6 +53,40 @@ if [[ "${1:-}" == "--render" ]]; then
   exit 0
 fi
 
+if ! python3 -c 'import jsonschema, yaml' >/dev/null 2>&1; then
+  echo "required Python modules not found: jsonschema and yaml" >&2
+  exit 1
+fi
+
+application_manifest="${temporary_dir}/application.yaml"
+helm template demo-api "${APPLICATION_CHART_DIR}" >"${application_manifest}"
+python3 - "${rendered_manifest}" "${application_manifest}" <<'PY'
+import sys
+
+import jsonschema
+import yaml
+
+with open(sys.argv[1], encoding="utf-8") as stream:
+    controller_resources = [document for document in yaml.safe_load_all(stream) if document]
+with open(sys.argv[2], encoding="utf-8") as stream:
+    application_resources = [document for document in yaml.safe_load_all(stream) if document]
+
+rollout_crd = next(
+    resource
+    for resource in controller_resources
+    if resource.get("kind") == "CustomResourceDefinition"
+    and resource["metadata"]["name"] == "rollouts.argoproj.io"
+)
+version = next(
+    version
+    for version in rollout_crd["spec"]["versions"]
+    if version["name"] == "v1alpha1"
+)
+schema = version["schema"]["openAPIV3Schema"]
+rollout = next(resource for resource in application_resources if resource.get("kind") == "Rollout")
+jsonschema.Draft7Validator(schema).validate(rollout)
+PY
+
 assert_contains() {
   local expected="$1"
   if ! grep -Fq -- "${expected}" "${rendered_manifest}"; then
@@ -84,4 +119,5 @@ if grep -Fq 'app.kubernetes.io/component: rollouts-metrics' "${rendered_manifest
 fi
 
 echo "Verified Argo Rollouts chart ${actual_chart_version} with appVersion ${actual_app_version}."
+echo "Verified the rendered application Rollout against the pinned CRD schema."
 echo "Argo Rollouts controller rendering validation passed."
