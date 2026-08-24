@@ -1,0 +1,31 @@
+{
+  "annotations": {"list": []},
+  "editable": false,
+  "graphTooltip": 1,
+  "id": null,
+  "links": [],
+  "panels": [
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"reqps"}},"gridPos":{"h":8,"w":8,"x":0,"y":0},"id":1,"targets":[{"expr":"sum(rate(progressive_demo_api_http_requests_total{namespace=\"$namespace\",app=\"$application\",rollouts_pod_template_hash=~\"$rollouts_pod_template_hash\"}[2m]))","legendFormat":"requests"}],"title":"Request rate","type":"timeseries"},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"percentunit"}},"gridPos":{"h":8,"w":8,"x":8,"y":0},"id":2,"targets":[{"expr":"sum(rate(progressive_demo_api_http_requests_total{namespace=\"$namespace\",app=\"$application\",rollouts_pod_template_hash=~\"$rollouts_pod_template_hash\",status_code=~\"2..\"}[2m])) / sum(rate(progressive_demo_api_http_requests_total{namespace=\"$namespace\",app=\"$application\",rollouts_pod_template_hash=~\"$rollouts_pod_template_hash\"}[2m]))","legendFormat":"success"}],"title":"Success rate","type":"timeseries"},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"percentunit"}},"gridPos":{"h":8,"w":8,"x":16,"y":0},"id":3,"targets":[{"expr":"sum(rate(progressive_demo_api_http_requests_total{namespace=\"$namespace\",app=\"$application\",rollouts_pod_template_hash=~\"$rollouts_pod_template_hash\",status_code=~\"5..\"}[2m])) / sum(rate(progressive_demo_api_http_requests_total{namespace=\"$namespace\",app=\"$application\",rollouts_pod_template_hash=~\"$rollouts_pod_template_hash\"}[2m]))","legendFormat":"errors"}],"title":"Error rate","type":"timeseries"},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"fieldConfig":{"defaults":{"unit":"s"}},"gridPos":{"h":8,"w":8,"x":0,"y":8},"id":4,"targets":[{"expr":"histogram_quantile(0.95, sum by (le) (rate(progressive_demo_api_http_request_duration_seconds_bucket{namespace=\"$namespace\",app=\"$application\",rollouts_pod_template_hash=~\"$rollouts_pod_template_hash\"}[2m])))","legendFormat":"p95"}],"title":"P95 latency","type":"timeseries"},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"gridPos":{"h":8,"w":8,"x":8,"y":8},"id":5,"targets":[{"expr":"sum by (rollouts_pod_template_hash) (rate(progressive_demo_api_http_requests_total{namespace=\"$namespace\",app=\"$application\"}[2m]))","legendFormat":"{{rollouts_pod_template_hash}}"}],"title":"Requests by rollout hash","type":"timeseries"},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"gridPos":{"h":8,"w":8,"x":16,"y":8},"id":6,"targets":[{"expr":"sum by (rollouts_pod_template_hash) (progressive_demo_api_http_requests_in_flight{namespace=\"$namespace\",app=\"$application\"})","legendFormat":"{{rollouts_pod_template_hash}}"}],"title":"In-flight requests","type":"timeseries"},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"gridPos":{"h":8,"w":8,"x":0,"y":16},"id":7,"targets":[{"expr":"sum by (rollouts_pod_template_hash) (rate(progressive_demo_api_simulated_failures_total{namespace=\"$namespace\",app=\"$application\"}[2m]))","legendFormat":"{{rollouts_pod_template_hash}}"}],"title":"Simulated failures (diagnostic)","type":"timeseries"},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"gridPos":{"h":8,"w":8,"x":8,"y":16},"id":8,"targets":[{"expr":"sum by (rollouts_pod_template_hash) (rate(progressive_demo_api_http_requests_total{namespace=\"$namespace\",app=\"$application\"}[2m]))","legendFormat":"revision {{rollouts_pod_template_hash}}"}],"title":"Stable/candidate traffic view","type":"timeseries"},
+    {"datasource":{"type":"prometheus","uid":"prometheus"},"gridPos":{"h":8,"w":8,"x":16,"y":16},"id":9,"targets":[{"expr":"progressive_demo_api_build_info{namespace=\"$namespace\",app=\"$application\",rollouts_pod_template_hash=~\"$rollouts_pod_template_hash\"}","format":"table","instant":true}],"title":"Release/build info","type":"table"}
+  ],
+  "refresh": "30s",
+  "schemaVersion": 41,
+  "tags": ["progressive-delivery", "platform"],
+  "templating": {"list": [
+    {"current":{},"datasource":{"type":"prometheus","uid":"prometheus"},"definition":"label_values(progressive_demo_api_build_info, namespace)","includeAll":false,"label":"Namespace","name":"namespace","query":{"query":"label_values(progressive_demo_api_build_info, namespace)","refId":"PrometheusVariableQueryEditor-VariableQuery"},"refresh":1,"type":"query"},
+    {"current":{},"datasource":{"type":"prometheus","uid":"prometheus"},"definition":"label_values(progressive_demo_api_build_info{namespace=\"$namespace\"}, app)","includeAll":false,"label":"Application","name":"application","query":{"query":"label_values(progressive_demo_api_build_info{namespace=\"$namespace\"}, app)","refId":"PrometheusVariableQueryEditor-VariableQuery"},"refresh":1,"type":"query"},
+    {"current":{},"datasource":{"type":"prometheus","uid":"prometheus"},"definition":"label_values(progressive_demo_api_build_info{namespace=\"$namespace\",app=\"$application\"}, rollouts_pod_template_hash)","includeAll":true,"allValue":".*","label":"Rollout hash","name":"rollouts_pod_template_hash","query":{"query":"label_values(progressive_demo_api_build_info{namespace=\"$namespace\",app=\"$application\"}, rollouts_pod_template_hash)","refId":"PrometheusVariableQueryEditor-VariableQuery"},"refresh":1,"type":"query"}
+  ]},
+  "time": {"from":"now-1h","to":"now"},
+  "timezone": "browser",
+  "title": "Progressive Delivery",
+  "uid": "progressive-delivery",
+  "version": 1
+}
