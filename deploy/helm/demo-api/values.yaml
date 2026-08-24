@@ -33,5 +33,9 @@ rollout:
   maxSurge: 25%
   maxUnavailable: 0
 
+monitoring:
+  profile: standard
+  interval: 15s
+
 nameOverride: ""
 fullnameOverride: ""

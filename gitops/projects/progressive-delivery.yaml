@@ -21,3 +21,5 @@ spec:
       kind: Rollout
     - group: networking.istio.io
       kind: VirtualService
+    - group: monitoring.coreos.com
+      kind: PodMonitor
