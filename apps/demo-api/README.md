@@ -90,6 +90,14 @@ containers on success or failure. See
 [container runtime validation](../../docs/testing/container-runtime.md) for the
 locally observed evidence.
 
+## Kubernetes package
+
+The Stage 5 Helm chart under `deploy/helm/demo-api` renders the container as one
+ordinary Deployment and one Service. From the repository root, run `make
+demo-api-chart-check`; see the [chart README](../../deploy/helm/demo-api/README.md)
+for values and rendering examples. Rendering validates packaging only and does
+not deploy the application or introduce progressive delivery.
+
 ### Release examples
 
 Healthy release:
@@ -216,9 +224,10 @@ validate` runs repository-foundation checks.
 
 ## Current limitations
 
-This stage provides an instrumented local Go process only. It has no container
-image, Kubernetes resources, Prometheus server or scrape configuration,
-dashboard, alert, tracing, or cluster validation. Those belong to later stages.
+The application now has local-process, container, CI-contract, and Helm-package
+support. It still has no Kubernetes runtime validation, Prometheus server or
+scrape configuration, dashboard, alert, tracing, or progressive-delivery
+controller. Those belong to later stages.
 
 The configurable identity, health contract, latency, and failure responses are
 the application behaviors that later canary, blue-green, and automated-analysis

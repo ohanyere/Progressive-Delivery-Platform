@@ -55,6 +55,7 @@ Status terms have precise meanings:
 | Application metrics contract | IMPLEMENTED | Prometheus instrumentation, contract tests, and local exposition verification |
 | Container build and local runtime | VALIDATED | Minimal non-root image and passing local Docker runtime suite |
 | CI quality gates | IMPLEMENTED | Workflow, immutable action pins, local-equivalent checks; hosted execution pending |
+| Helm application packaging | IMPLEMENTED | Schema-protected Deployment/Service chart and passing local Helm validation |
 | Remaining platform capabilities | PLANNED | Defined in the roadmap |
 | Kubernetes integrations | PLANNED | Live cluster validation is unavailable |
 
@@ -114,17 +115,18 @@ declared desired state.
 
 No live Kubernetes cluster validation has been performed. The Demo API and its
 metrics contract have been exercised as both a local process and a local
-distroless container. No Prometheus server integration exists. Each future
-integration will remain `IMPLEMENTED` until exercised against its required
-environment.
+distroless container. Its Helm chart has been linted and rendered offline, but
+no workload has been applied or scheduled. No Prometheus server integration
+exists. Each future integration will remain `IMPLEMENTED` until exercised
+against its required environment.
 
 ## Roadmap
 
 The staged delivery plan is maintained in [docs/roadmap.md](docs/roadmap.md).
-Stages 0–4 establish the repository, local Demo API, application metrics
-contract, production-oriented local container, and automated CI contract.
-Hosted CI execution remains pending until a Git remote is available. Later
-platform capabilities remain planned.
+Stages 0–5 establish the repository, local Demo API, application metrics
+contract, production-oriented local container, automated CI contract, and Helm
+application package. Hosted CI execution and Kubernetes runtime validation
+remain pending. Later platform capabilities remain planned.
 
 ## Development and contribution notes
 

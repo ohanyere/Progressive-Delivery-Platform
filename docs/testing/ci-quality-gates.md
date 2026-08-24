@@ -7,29 +7,26 @@ it neither publishes an artifact nor deploys anything.
 ## Workflow contract
 
 `.github/workflows/ci.yml` runs for pull requests, pushes to `main`, and manual
-`workflow_dispatch` requests. It has three dependent jobs:
+`workflow_dispatch` requests. It has four jobs:
 
 ```text
 Commit / Pull Request
         |
         v
 Repository Validation
-        |
-        v
-Demo API Quality
-        |-- formatting
-        |-- module verification
-        |-- tests
-        |-- vet
+        |-----------------------------|
+        v                             v
+Demo API Quality              Helm Chart Validation
+        |-- formatting                |-- lint and schema
+        |-- module verification       |-- representative renders
+        |-- tests                     |-- tag and digest images
+        |-- vet                       `-- stage-boundary checks
         `-- race detector
         |
         v
 Container Validation
         |-- build production image
-        |-- healthy scenario and metrics
-        |-- forced-failure scenario
-        |-- latency scenario
-        `-- shutdown and security runtime checks
+        `-- application/runtime scenarios
         |
         v
       CI PASS
@@ -75,15 +72,22 @@ forced-failure, latency, invalid-configuration, metrics, scrape-exclusion,
 non-root, read-only, resource-constrained, and graceful-shutdown behavior. The
 image exists only in that job's local Docker daemon and is never pushed.
 
+### Helm chart validation
+
+After repository validation, an independent job installs the pinned Helm 3
+version and calls `make demo-api-chart-check`. It lints and renders the Stage 5
+application package, verifies its values schema and resource boundary, and does
+not contact Kubernetes or publish the chart.
+
 ## Workflow controls
 
 - Global permissions are limited to `contents: read`; no secrets are required.
 - Concurrency is scoped to the workflow plus pull-request number or full Git
   ref. A newer run cancels an obsolete run for the same PR or ref without
   cancelling unrelated work.
-- Repository validation has a 5-minute timeout. Go and container jobs each
-  have 15 minutes to allow for downloads and uncached builds without permitting
-  an indefinite hang.
+- Repository validation has a 5-minute timeout, chart validation has 10 minutes,
+  and Go and container jobs each have 15 minutes. These bounds allow downloads
+  and uncached builds without permitting an indefinite hang.
 - Official actions are pinned to immutable release commit SHAs. Broader action
   dependency policy and automated pin maintenance belong to the later
   supply-chain-security stage.
@@ -97,9 +101,9 @@ run formatters in write mode, edit module files, generate source, push commits,
 publish releases, authenticate to a registry, or use deployment credentials.
 A failure must be fixed in a new source commit and checked again.
 
-Stage 4 intentionally excludes image publishing, vulnerability scanning, SBOMs,
-signing, provenance, Kubernetes, Helm, GitOps, and deployment. Those remain
-separately staged roadmap work.
+The Stage 5 extension validates Helm packaging, but CI still excludes image or
+chart publishing, vulnerability scanning, SBOMs, signing, provenance, cluster
+access, GitOps, and deployment. Those remain separately staged roadmap work.
 
 ## Local and hosted evidence
 
@@ -110,9 +114,10 @@ make ci-local
 ```
 
 This performs repository validation, whitespace checks, formatting, module
-verification, ordinary tests, vet, and the complete Docker runtime suite. It
-explicitly excludes the race detector because this workstation lacks the local
-CGO/GCC prerequisites.
+verification, ordinary tests, vet, Helm chart validation, and the complete
+Docker runtime suite. Helm is an explicit local prerequisite from Stage 5
+onward. The aggregate explicitly excludes the race detector because this
+workstation lacks the local CGO/GCC prerequisites.
 
 Local parsing and command execution can validate most of the workflow contract,
 but only GitHub can validate event handling, action execution, cache behavior,
