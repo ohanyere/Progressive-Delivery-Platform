@@ -38,3 +38,22 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- printf "%s:%s" .Values.image.repository .Values.image.tag -}}
 {{- end -}}
 {{- end }}
+
+{{- define "progressive-demo-api.analysisStep" -}}
+analysis:
+  templates:
+    - templateName: {{ .Values.rollout.canary.profile }}
+      clusterScope: true
+  args:
+    - name: namespace
+      valueFrom:
+        fieldRef:
+          fieldPath: metadata.namespace
+    - name: application-name
+      valueFrom:
+        fieldRef:
+          fieldPath: metadata.labels['app.kubernetes.io/name']
+    - name: canary-hash
+      valueFrom:
+        podTemplateHashValue: Latest
+{{- end -}}

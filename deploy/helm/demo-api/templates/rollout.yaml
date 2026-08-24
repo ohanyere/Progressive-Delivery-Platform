@@ -42,4 +42,21 @@ spec:
       maxSurge: {{ .Values.rollout.maxSurge | toJson }}
       maxUnavailable: {{ .Values.rollout.maxUnavailable | toJson }}
       steps:
-        {{- toYaml .Values.rollout.canary.steps | nindent 8 }}
+        - setWeight: 5
+        - pause:
+            duration: 2m
+        - {{- include "progressive-demo-api.analysisStep" . | nindent 10 }}
+        - setWeight: 20
+        - pause:
+            duration: 5m
+        - {{- include "progressive-demo-api.analysisStep" . | nindent 10 }}
+        - setWeight: 50
+        - pause:
+            duration: 5m
+        - {{- include "progressive-demo-api.analysisStep" . | nindent 10 }}
+        - pause: {}
+        - setWeight: 75
+        - pause:
+            duration: 5m
+        - {{- include "progressive-demo-api.analysisStep" . | nindent 10 }}
+        - setWeight: 100

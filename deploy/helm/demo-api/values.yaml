@@ -24,19 +24,7 @@ rollout:
   maxSurge: 25%
   maxUnavailable: 0
   canary:
-    steps:
-      - setWeight: 5
-      - pause:
-          duration: 2m
-      - setWeight: 20
-      - pause:
-          duration: 5m
-      - setWeight: 50
-      - pause: {}
-      - setWeight: 75
-      - pause:
-          duration: 5m
-      - setWeight: 100
+    profile: standard-production
 
 nameOverride: ""
 fullnameOverride: ""
