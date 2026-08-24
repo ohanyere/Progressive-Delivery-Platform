@@ -1,0 +1,21 @@
+global:
+  istioNamespace: istio-system
+
+autoscaleEnabled: true
+autoscaleMin: 2
+autoscaleMax: 5
+
+sidecarInjectorWebhook:
+  enableNamespacesByDefault: false
+
+istiodRemote:
+  enabled: false
+
+telemetry:
+  enabled: true
+  v2:
+    enabled: true
+    prometheus:
+      enabled: true
+    stackdriver:
+      enabled: false

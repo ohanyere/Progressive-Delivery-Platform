@@ -1,0 +1,10 @@
+global:
+  istioNamespace: istio-system
+  resourceScope: all
+  enableReaderRBAC: false
+
+base:
+  enableCRDTemplates: true
+  enableIstioConfigCRDs: true
+
+defaultRevision: default
