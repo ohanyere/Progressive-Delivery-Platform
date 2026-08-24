@@ -29,7 +29,7 @@ assert policy["metadata"] == {"name": "standard-production"}
 assert [arg["name"] for arg in policy["spec"]["args"]] == [
     "namespace",
     "application-name",
-    "canary-hash",
+    "candidate-hash",
 ]
 
 metrics = {metric["name"]: metric for metric in policy["spec"]["metrics"]}
@@ -55,7 +55,8 @@ for metric in metrics.values():
     assert 'route="/api/demo"' in query
     assert 'namespace="{{ args.namespace }}"' in query
     assert 'app="{{ args.application-name }}"' in query
-    assert 'rollouts_pod_template_hash="{{ args.canary-hash }}"' in query
+    assert 'rollouts_pod_template_hash="{{ args.candidate-hash }}"' in query
+    assert "canary-hash" not in query
     assert "istio_" not in query
     assert "progressive_demo_api_simulated_failures_total" not in query
     assert "release_id=" not in query and "pod=" not in query
