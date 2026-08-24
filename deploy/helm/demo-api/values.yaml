@@ -18,13 +18,17 @@ application:
   errorRate: 0
   latencyMs: 0
 
+delivery:
+  strategy: canary
+  profile: standard-production
+  blueGreen:
+    scaleDownDelaySeconds: 30
+
 rollout:
   revisionHistoryLimit: 5
   progressDeadlineSeconds: 600
   maxSurge: 25%
   maxUnavailable: 0
-  canary:
-    profile: standard-production
 
 nameOverride: ""
 fullnameOverride: ""

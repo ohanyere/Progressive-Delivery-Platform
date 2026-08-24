@@ -38,6 +38,7 @@ spec:
             - name: LATENCY_MS
               value: {{ .Values.application.latencyMs | quote }}
   strategy:
+    {{- if eq .Values.delivery.strategy "canary" }}
     canary:
       maxSurge: {{ .Values.rollout.maxSurge | toJson }}
       maxUnavailable: {{ .Values.rollout.maxUnavailable | toJson }}
@@ -45,18 +46,33 @@ spec:
         - setWeight: 5
         - pause:
             duration: 2m
-        - {{- include "progressive-demo-api.analysisStep" . | nindent 10 }}
+        - analysis:
+            {{- include "progressive-demo-api.analysis" . | nindent 12 }}
         - setWeight: 20
         - pause:
             duration: 5m
-        - {{- include "progressive-demo-api.analysisStep" . | nindent 10 }}
+        - analysis:
+            {{- include "progressive-demo-api.analysis" . | nindent 12 }}
         - setWeight: 50
         - pause:
             duration: 5m
-        - {{- include "progressive-demo-api.analysisStep" . | nindent 10 }}
+        - analysis:
+            {{- include "progressive-demo-api.analysis" . | nindent 12 }}
         - pause: {}
         - setWeight: 75
         - pause:
             duration: 5m
-        - {{- include "progressive-demo-api.analysisStep" . | nindent 10 }}
+        - analysis:
+            {{- include "progressive-demo-api.analysis" . | nindent 12 }}
         - setWeight: 100
+    {{- else }}
+    blueGreen:
+      activeService: {{ include "progressive-demo-api.fullname" . }}
+      previewService: {{ include "progressive-demo-api.previewServiceName" . }}
+      autoPromotionEnabled: false
+      scaleDownDelaySeconds: {{ .Values.delivery.blueGreen.scaleDownDelaySeconds }}
+      prePromotionAnalysis:
+        {{- include "progressive-demo-api.analysis" . | nindent 8 }}
+      postPromotionAnalysis:
+        {{- include "progressive-demo-api.analysis" . | nindent 8 }}
+    {{- end }}

@@ -7,6 +7,7 @@
     "image",
     "service",
     "application",
+    "delivery",
     "rollout"
   ],
   "properties": {
@@ -109,6 +110,43 @@
         }
       }
     },
+    "delivery": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "strategy",
+        "profile",
+        "blueGreen"
+      ],
+      "properties": {
+        "strategy": {
+          "type": "string",
+          "enum": [
+            "canary",
+            "blueGreen"
+          ]
+        },
+        "profile": {
+          "type": "string",
+          "enum": [
+            "standard-production"
+          ]
+        },
+        "blueGreen": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "scaleDownDelaySeconds"
+          ],
+          "properties": {
+            "scaleDownDelaySeconds": {
+              "type": "integer",
+              "minimum": 30
+            }
+          }
+        }
+      }
+    },
     "rollout": {
       "type": "object",
       "additionalProperties": false,
@@ -116,8 +154,7 @@
         "revisionHistoryLimit",
         "progressDeadlineSeconds",
         "maxSurge",
-        "maxUnavailable",
-        "canary"
+        "maxUnavailable"
       ],
       "properties": {
         "revisionHistoryLimit": {
@@ -133,21 +170,6 @@
         },
         "maxUnavailable": {
           "$ref": "#/definitions/intOrPercent"
-        },
-        "canary": {
-          "type": "object",
-          "additionalProperties": false,
-          "required": [
-            "profile"
-          ],
-          "properties": {
-            "profile": {
-              "type": "string",
-              "enum": [
-                "standard-production"
-              ]
-            }
-          }
         }
       }
     },

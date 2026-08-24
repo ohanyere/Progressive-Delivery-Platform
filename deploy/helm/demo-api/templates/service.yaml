@@ -5,11 +5,15 @@ metadata:
   labels:
     {{- include "progressive-demo-api.labels" . | nindent 4 }}
 spec:
-  type: {{ .Values.service.type }}
-  selector:
-    {{- include "progressive-demo-api.selectorLabels" . | nindent 4 }}
-  ports:
-    - name: http
-      port: {{ .Values.service.port }}
-      targetPort: http
-      protocol: TCP
+  {{- include "progressive-demo-api.serviceSpec" . | nindent 2 }}
+{{- if eq .Values.delivery.strategy "blueGreen" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "progressive-demo-api.previewServiceName" . }}
+  labels:
+    {{- include "progressive-demo-api.labels" . | nindent 4 }}
+spec:
+  {{- include "progressive-demo-api.serviceSpec" . | nindent 2 }}
+{{- end }}

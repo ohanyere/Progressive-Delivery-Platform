@@ -39,21 +39,35 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- end -}}
 {{- end }}
 
-{{- define "progressive-demo-api.analysisStep" -}}
-analysis:
-  templates:
-    - templateName: {{ .Values.rollout.canary.profile }}
-      clusterScope: true
-  args:
-    - name: namespace
-      valueFrom:
-        fieldRef:
-          fieldPath: metadata.namespace
-    - name: application-name
-      valueFrom:
-        fieldRef:
-          fieldPath: metadata.labels['app.kubernetes.io/name']
-    - name: canary-hash
-      valueFrom:
-        podTemplateHashValue: Latest
+{{- define "progressive-demo-api.previewServiceName" -}}
+{{- printf "%s-preview" (include "progressive-demo-api.fullname" .) | trunc 63 | trimSuffix "-" -}}
+{{- end }}
+
+{{- define "progressive-demo-api.analysis" -}}
+templates:
+  - templateName: {{ .Values.delivery.profile }}
+    clusterScope: true
+args:
+  - name: namespace
+    valueFrom:
+      fieldRef:
+        fieldPath: metadata.namespace
+  - name: application-name
+    valueFrom:
+      fieldRef:
+        fieldPath: metadata.labels['app.kubernetes.io/name']
+  - name: candidate-hash
+    valueFrom:
+      podTemplateHashValue: Latest
+{{- end -}}
+
+{{- define "progressive-demo-api.serviceSpec" -}}
+type: {{ .Values.service.type }}
+selector:
+  {{- include "progressive-demo-api.selectorLabels" . | nindent 2 }}
+ports:
+  - name: http
+    port: {{ .Values.service.port }}
+    targetPort: http
+    protocol: TCP
 {{- end -}}
