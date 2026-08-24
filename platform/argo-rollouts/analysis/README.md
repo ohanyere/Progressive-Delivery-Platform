@@ -9,6 +9,11 @@ It uses the Demo API's bounded request and latency metrics to require sufficient
 candidate traffic, at most 1% HTTP errors, at least 99% HTTP success, and p95
 latency no greater than 0.500 seconds.
 
+`standard-comparison.yaml` defines the opt-in experiment policy. It requires
+sufficient baseline and candidate samples, then rejects candidate degradation
+greater than 0.5 percentage points for error/success rates or a candidate p95
+latency more than 1.20 times the baseline.
+
 The resource is raw Kubernetes YAML rather than part of an application Helm
 chart. A future platform deployment mechanism will install it after the Argo
 Rollouts CRDs and will make the stable Prometheus endpoint

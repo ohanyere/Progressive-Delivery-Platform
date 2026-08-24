@@ -1,0 +1,171 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ClusterAnalysisTemplate
+metadata:
+  name: standard-comparison
+spec:
+  args:
+    - name: namespace
+    - name: application-name
+    - name: baseline-hash
+    - name: candidate-hash
+  metrics:
+    - name: baseline-request-sample
+      count: 5
+      interval: 30s
+      failureLimit: 2
+      consecutiveSuccessLimit: 3
+      successCondition: len(result) == 1 && !isNaN(result[0]) && result[0] >= 20
+      failureCondition: len(result) == 1 && !isNaN(result[0]) && result[0] == 0
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            sum(
+              increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.baseline-hash }}",
+                route="/api/demo"
+              }[2m])
+            )
+    - name: candidate-request-sample
+      count: 5
+      interval: 30s
+      failureLimit: 2
+      consecutiveSuccessLimit: 3
+      successCondition: len(result) == 1 && !isNaN(result[0]) && result[0] >= 20
+      failureCondition: len(result) == 1 && !isNaN(result[0]) && result[0] == 0
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            sum(
+              increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.candidate-hash }}",
+                route="/api/demo"
+              }[2m])
+            )
+    - name: error-rate-degradation
+      count: 5
+      interval: 30s
+      failureLimit: 2
+      consecutiveSuccessLimit: 3
+      successCondition: len(result) == 1 && !isNaN(result[0]) && result[0] <= 0.005
+      failureCondition: len(result) == 1 && !isNaN(result[0]) && result[0] > 0.005
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            (
+              sum(increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.candidate-hash }}",
+                route="/api/demo",
+                status_code=~"5.."
+              }[2m]))
+              /
+              sum(increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.candidate-hash }}",
+                route="/api/demo"
+              }[2m]))
+            )
+            -
+            (
+              sum(increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.baseline-hash }}",
+                route="/api/demo",
+                status_code=~"5.."
+              }[2m]))
+              /
+              sum(increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.baseline-hash }}",
+                route="/api/demo"
+              }[2m]))
+            )
+    - name: success-rate-degradation
+      count: 5
+      interval: 30s
+      failureLimit: 2
+      consecutiveSuccessLimit: 3
+      successCondition: len(result) == 1 && !isNaN(result[0]) && result[0] <= 0.005
+      failureCondition: len(result) == 1 && !isNaN(result[0]) && result[0] > 0.005
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            (
+              sum(increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.baseline-hash }}",
+                route="/api/demo",
+                status_code=~"2.."
+              }[2m]))
+              /
+              sum(increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.baseline-hash }}",
+                route="/api/demo"
+              }[2m]))
+            )
+            -
+            (
+              sum(increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.candidate-hash }}",
+                route="/api/demo",
+                status_code=~"2.."
+              }[2m]))
+              /
+              sum(increase(progressive_demo_api_http_requests_total{
+                namespace="{{ args.namespace }}",
+                app="{{ args.application-name }}",
+                rollouts_pod_template_hash="{{ args.candidate-hash }}",
+                route="/api/demo"
+              }[2m]))
+            )
+    - name: p95-latency-ratio
+      count: 5
+      interval: 30s
+      failureLimit: 2
+      consecutiveSuccessLimit: 3
+      successCondition: len(result) == 1 && !isNaN(result[0]) && result[0] > 0 && result[0] <= 1.20
+      failureCondition: len(result) == 1 && !isNaN(result[0]) && (result[0] <= 0 || result[0] > 1.20)
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            histogram_quantile(
+              0.95,
+              sum by (le) (
+                rate(progressive_demo_api_http_request_duration_seconds_bucket{
+                  namespace="{{ args.namespace }}",
+                  app="{{ args.application-name }}",
+                  rollouts_pod_template_hash="{{ args.candidate-hash }}",
+                  route="/api/demo"
+                }[2m])
+              )
+            )
+            /
+            histogram_quantile(
+              0.95,
+              sum by (le) (
+                rate(progressive_demo_api_http_request_duration_seconds_bucket{
+                  namespace="{{ args.namespace }}",
+                  app="{{ args.application-name }}",
+                  rollouts_pod_template_hash="{{ args.baseline-hash }}",
+                  route="/api/demo"
+                }[2m])
+              )
+            )
