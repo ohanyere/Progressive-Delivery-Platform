@@ -136,6 +136,9 @@ config = next(
 assert config["data"]["application.resourceTrackingMethod"] == "annotation"
 PY
 
+"${ROOT_DIR}/scripts/validation/validate-gitops.sh" \
+  --crd-manifest "${rendered_manifest}"
+
 echo "Verified Argo CD chart ${actual_chart_version} with appVersion ${actual_app_version}."
 echo "Verified Application, ApplicationSet, and AppProject CRDs."
 echo "Argo CD platform rendering validation passed without contacting Kubernetes."
