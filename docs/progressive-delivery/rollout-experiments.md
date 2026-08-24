@@ -52,7 +52,7 @@ Experiment creates one generated Service for each
         |
 both ReplicaSets become available
         |
-approximately equal synthetic traffic reaches both Services
+Istio routes 5% traffic to each generated Service
         |
 comparative AnalysisRun executes
         +-- fail/error -> Experiment fails -> Rollout aborts
@@ -61,7 +61,8 @@ comparative AnalysisRun executes
 temporary ReplicaSets scale to zero
 ```
 
-The Helm chart renders only its normal Rollout and Service. The `experiment:`
+The Helm chart renders its normal Rollout, stable/canary Services, and
+VirtualService. The `experiment:`
 step is embedded in the Rollout; the controller dynamically creates the
 Experiment, two ReplicaSets, generated Services, and AnalysisRun. `service: {}`
 lets Argo choose collision-safe names per Experiment rather than using one
@@ -71,23 +72,27 @@ Services through the Experiment and Argo Rollouts resources.
 ## Experiment topology and traffic
 
 The baseline uses `specRef: stable`; the candidate uses `specRef: canary`. Each
-runs one replica and requests a generated Service. No `weight` is configured.
-Without Istio or another traffic router, production requests are not
-automatically divided between these Services.
+runs one replica and requests a generated Service. Stage 11 assigns the
+platform-owned weight `5` to each template. Argo and Istio can therefore route
+5% to the baseline and 5% to the candidate while 90% remains on the ordinary
+stable stack. Applications cannot override these weights.
 
-A future validation system must deliberately send approximately equal traffic:
+Stage 10 originally required deliberate synthetic traffic. Stage 11 supplies
+weighted mesh traffic automatically when callers and workloads are enrolled:
 
 ```text
-synthetic generator
-  +---> generated baseline Service
-  `---> generated candidate Service
+mesh traffic
+  +-- 90% -> ordinary stable stack
+  +--  5% -> generated baseline Service
+  `--  5% -> generated candidate Service
 ```
 
 Both sides must receive at least 20 `/api/demo` requests over the two-minute
 lookback. Zero traffic cannot pass, and low/ambiguous traffic remains
-failed/inconclusive under the central evidence policy. Stage 10 does not add a
-load generator or curl loop; systematic load and failure injection belong to
-Stage 22. Stage 11 will add exact router-controlled traffic capabilities.
+failed/inconclusive under the central evidence policy. Synthetic traffic remains
+useful in staging, for low-volume services, and for deterministic testing, but
+is no longer the only mechanism. The sample threshold is not weakened;
+systematic load and failure injection remain Stage 22 concerns.
 
 ## Hash identity
 
@@ -138,13 +143,15 @@ The one-replica baseline and one-replica candidate are additional to the normal
 Rollout ReplicaSets for the experiment lifetime. This temporary compute cost is
 why the capability remains opt-in. Stage 22 may introduce richer load and
 performance experiments, but ordinary applications cannot change the duration,
-replica counts, thresholds, sample requirements, or traffic weights in Stage 10.
+replica counts, thresholds, sample requirements, or traffic weights.
 
-There is no statically rendered `kind: Experiment`, Istio, `trafficRouting`,
-VirtualService, DestinationRule, A/B targeting, Prometheus installation,
-ServiceMonitor, rollback window, or weighted experiment traffic. Offline checks
+There is no statically rendered `kind: Experiment`, DestinationRule, Gateway,
+A/B targeting, Prometheus installation, ServiceMonitor, or rollback window.
+The static Canary topology now includes an Istio VirtualService, while the
+controller still creates Experiment resources and their Services dynamically.
+Offline checks
 validate the experiment-enabled Rollout against the pinned v1.9.1 Rollout CRD,
 confirm the Experiment CRD is present, and validate both central analysis
 policies. PromQL parsing/execution, controller materialization, generated Service
-discovery, synthetic traffic, comparison results, cleanup, and abort behavior
+discovery, weighted or synthetic traffic, comparison results, cleanup, and abort behavior
 remain pending their runtime dependencies.

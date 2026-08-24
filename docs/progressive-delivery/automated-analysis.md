@@ -110,9 +110,9 @@ distinguishing a clear absence of requests from low but ambiguous evidence.
 100
 ```
 
-Canary traffic remains approximately replica-weighted because Stage 8 has no traffic
-router. Stage 11 will separate request percentages from Pod counts with Istio;
-the same central analysis policy can continue selecting the candidate hash.
+Historically, Stage 8 traffic was approximately replica-weighted because no
+router existed. Stage 11 separates request percentages from Pod counts with
+Istio; the same central analysis policy continues selecting the candidate hash.
 
 Stage 9 also reuses this exact policy for Blue-Green pre- and post-promotion
 analysis. See the [Blue-Green delivery contract](blue-green-delivery.md).
@@ -123,6 +123,10 @@ objectively healthy; `standard-comparison` asks whether it is materially worse
 than an experiment baseline. Both are platform-owned, and the comparison never
 replaces the existing absolute-health gates. See the
 [Experiment contract](rollout-experiments.md).
+
+Stage 11 changes how requests reach stable, canary, and Experiment workloads;
+it does not change metric names, target-hash selection, thresholds, or either
+central policy. See [Istio traffic management](istio-traffic-management.md).
 
 ## Future runtime demonstrations
 

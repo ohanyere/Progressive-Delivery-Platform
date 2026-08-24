@@ -12,9 +12,10 @@ It does not vendor the upstream chart and does not install anything by itself.
 - intended controller namespace `argo-rollouts`.
 
 `values.yaml` configures an intended cluster-wide installation with CRD creation
-and retention enabled, two controller replicas, and cluster RBAC. Provider-specific
-traffic RBAC, the dashboard, the metrics Service, and ServiceMonitor are disabled.
-No notification credentials, secrets, or traffic-router configuration exists.
+and retention enabled, two controller replicas, and cluster RBAC. Stage 11
+enables only the Istio provider; other traffic-provider RBAC, the dashboard, the
+metrics Service, and ServiceMonitor are disabled. No notification credentials
+or secrets exist.
 
 The controller, CRDs, and the
 [`standard-production`](analysis/standard-production.yaml) absolute-health and
@@ -30,6 +31,12 @@ application from silently weakening the standard production policy.
 Applications may now declare Canary or Blue-Green intent. The controller
 executes either strategy, mutates Blue-Green active/preview Service selectors,
 and runs the same central policy before and after promotion.
+
+For Canary, the controller also mutates stable/canary Service selectors and
+Istio VirtualService route weights and manages optional Experiment lifecycles.
+The upstream Istio provider RBAC rule grants access to VirtualServices and
+DestinationRules as one bundle, although Stage 11 renders no DestinationRule.
+RBAC validation proves unrelated traffic providers remain disabled.
 
 ## Local rendering
 

@@ -2,14 +2,16 @@
 
 This Helm v3 application chart packages the existing Demo API container as one
 Argo Rollouts Rollout with selectable Canary or Blue-Green delivery. Both reuse
-the centrally owned automated-analysis policy. Canary renders one Service;
-Blue-Green renders primary/active and preview Services. Neither uses a service
-mesh.
+the centrally owned automated-analysis policy. Canary renders stable/canary
+Services and an Istio VirtualService; Blue-Green renders primary/active and
+preview Services without Canary routing.
 
 ## Prerequisites
 
 - Helm 3
 - Argo Rollouts CRDs and controller when installing into a cluster
+- the centrally installed Istio base and `istiod` charts, plus mesh enrollment,
+  for Canary routing
 - access to a Kubernetes cluster only when installing; linting and rendering
   are fully local
 - an image reference reachable by the target cluster when installing
@@ -30,7 +32,7 @@ in scope:
 helm install demo-api deploy/helm/demo-api
 ```
 
-No cluster installation was performed during Stages 5–10.
+No cluster installation was performed during Stages 5–11.
 
 ## Public values
 
@@ -109,11 +111,14 @@ passes namespace, application name, and the latest ReplicaSet as
 does not contain PromQL or thresholds. Raw custom step arrays are no longer a
 public value because they could bypass the required production safety gates.
 
-Without a traffic router, Argo Rollouts approximates requested weights through
-ReplicaSet scaling. These values are not exact HTTP percentages, especially at
-the default two replicas. The single Service continues selecting eligible Pods
-by stable base labels. The manual `pause: {}` follows successful 50% analysis
-and requires an operator promotion command in a future live environment.
+For Canary, the primary Service preserves the existing name and becomes
+`stableService`; a deterministic `-canary` Service becomes `canaryService`.
+Both start with identical base selectors and no pod-template hash. Argo Rollouts
+adds those hashes and changes the `primary` route in the `-traffic`
+VirtualService. Its committed mesh-only topology starts at stable 100/canary 0;
+the controller, not Helm, owns transient 5/20/50/75/100 weights. The manual
+`pause: {}` follows successful 50% analysis and requires an operator promotion
+command in a future live environment.
 
 ### Optional Canary experiment
 
@@ -131,10 +136,11 @@ required central `standard-comparison` analysis with controller-resolved
 baseline and candidate pod-template hashes. These resources are dynamic; the
 chart does not render a standalone Experiment or extra Services.
 
-Stage 10 installs no router or load generator. Both temporary Services require
-deliberate, approximately equal synthetic requests for useful comparative
-evidence; no `setWeight` value directs traffic to them. The schema rejects the
-experiment for Blue-Green and rejects application-defined profiles, duration,
+Stage 11 assigns fixed five-percent weights to both Experiment templates. In an
+enrolled mesh, Argo and Istio route 90% to the ordinary stack, 5% to baseline,
+and 5% to candidate. Low-volume workloads may still require synthetic traffic
+to meet the unchanged sample gate. The schema rejects the experiment for
+Blue-Green and rejects application-defined profiles, weights, duration,
 replicas, thresholds, or templates. See the
 [Rollout Experiment contract](../../../docs/progressive-delivery/rollout-experiments.md).
 
@@ -181,16 +187,20 @@ make demo-api-chart-check
 The values schema protects important public inputs. The validation suite checks
 default, healthy, broken, slow, tag, and digest rendering; representative schema
 failures; exact default and experiment-enabled Canary plus Blue-Green
-strategies; Service names/selectors;
+strategies; stable/canary/preview Service names and selectors; VirtualService
+API, mesh gateway, route references, initial 100/0 weights;
 pre/post-promotion analysis and arguments; manual-promotion semantics; and
 future-stage boundaries. Semantic inspection
 requires Python 3 with PyYAML in addition to Helm.
 
 This initial workload intentionally has no probes, resources, security contexts,
 autoscaling, disruption policy, network policy, ingress, hooks, or CRDs. Runtime
-hardening belongs to Stage 19. The central Prometheus endpoint and target labels
-are unfulfilled runtime dependencies; the chart contains no analysis policy,
-traffic router, static Experiment resource, or rollback window. See the
+hardening belongs to Stage 19. The central Prometheus endpoint, Istio control
+plane, sidecars, and target labels are unfulfilled runtime dependencies; the
+chart contains no analysis policy, Gateway, DestinationRule, static Experiment
+resource, or rollback window. See the
 [automated-analysis contract](../../../docs/progressive-delivery/automated-analysis.md),
 the [Blue-Green contract](../../../docs/progressive-delivery/blue-green-delivery.md),
 and the [Rollout Experiment contract](../../../docs/progressive-delivery/rollout-experiments.md).
+The [Istio traffic contract](../../../docs/progressive-delivery/istio-traffic-management.md)
+defines exact weight semantics and the control/data-plane boundary.

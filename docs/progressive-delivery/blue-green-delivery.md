@@ -136,7 +136,7 @@ The schema rejects values below 30 seconds.
 
 | Strategy | Exposure model | Best fit | Principal tradeoff |
 | --- | --- | --- | --- |
-| Canary | Candidate receives progressively more exposure | Gradual blast-radius control | Current request weighting is approximated through replica counts until Istio |
+| Canary | Candidate receives exact router-controlled mesh exposure | Gradual blast-radius control | Requires Istio control/data planes and mesh enrollment |
 | Blue-Green | Candidate receives a parallel preview environment; production remains on stable until cutover | Strong pre-production verification and rapid switch/restoration | Stable and candidate environments temporarily consume capacity together |
 
 Canary aborts during gradual candidate exposure and restores the stable serving
@@ -151,9 +151,9 @@ the values schema rejects enabling an experiment with `strategy: blueGreen`.
 
 ## Boundaries and pending evidence
 
-There is no Blue-Green Experiment, Istio, traffic routing, Prometheus installation,
-ServiceMonitor, notification, GitOps resource, HPA, PDB, NetworkPolicy, or
-rollback window. Structural tests prove both strategies, exact resource counts,
+There is no Blue-Green Experiment, Canary VirtualService, traffic routing,
+Prometheus installation, ServiceMonitor, notification, GitOps resource, HPA,
+PDB, NetworkPolicy, or rollback window. Structural tests prove both strategies, exact resource counts,
 selectors, central analysis references, manual promotion, and stage boundaries.
 Both Rollout variants pass the pinned Argo Rollouts v1.9.1 CRD schema offline.
 

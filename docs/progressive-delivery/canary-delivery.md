@@ -41,11 +41,11 @@ The pause after 50 is an actual empty `pause: {}` step. It has no timer and
 blocks automatic progression until an operator explicitly resumes the Rollout.
 The 2- and 5-minute pauses resume automatically when their timers expire.
 
-## Replica-weighted limitation
+## Traffic-weight evolution
 
-Stage 7 has no traffic router. Argo Rollouts implements `setWeight` by adjusting
-stable and candidate ReplicaSet counts, and the single Service selects eligible
-Pods through their shared base labels:
+Stages 7–10 had no traffic router. Argo Rollouts implemented `setWeight` by
+adjusting stable and candidate ReplicaSet counts, and the single Service selected
+eligible Pods through their shared base labels:
 
 ```text
 stable Pods    approximately 95%
@@ -58,8 +58,14 @@ candidate Pods approximately 5%
 These are requested canary weights, not exact HTTP-request percentages. With the
 default two replicas, many requested weights cannot be represented precisely,
 so Argo Rollouts chooses the closest feasible ReplicaSet allocation. The chart
-does not inflate replica count merely to make percentages appear exact. Stage 11
-will add Istio so traffic weight can be controlled independently of Pod counts.
+does not inflate replica count merely to make percentages appear exact.
+
+Stage 11 now configures host-level Istio routing. The original Service is the
+stable destination, a deterministic `-canary` Service is the candidate
+destination, and Argo mutates the `primary` VirtualService route. Therefore
+`setWeight: 20` means stable route weight 80 and candidate route weight 20,
+independent of their replica ratio. See the complete
+[Istio traffic-management contract](istio-traffic-management.md).
 
 ## Stage 7 observation boundary
 
@@ -140,15 +146,16 @@ inflate the deadline. Cluster behavior will still require runtime validation.
 
 ## Remaining boundaries
 
-In Canary mode the application still renders exactly one Rollout and one
-Service. It contains
-no traffic routing, stable/canary Services, application-owned analysis policy,
-Experiment, automatic rollback window, or notifications. Analysis is inline and
-references the central cluster-scoped policy. Stage 9 adds Blue-Green as a
-separate selectable strategy; see its [delivery contract](blue-green-delivery.md).
+In Canary mode the application renders one Rollout, stable and canary Services,
+and one `networking.istio.io/v1` VirtualService. It contains no DestinationRule,
+Gateway, application-owned analysis policy, static Experiment, automatic
+rollback window, or notifications. Analysis remains inline and references the
+central cluster-scoped policy. Stage 9 Blue-Green remains a separate selectable
+strategy; see its [delivery contract](blue-green-delivery.md).
 
 The networked controller dependency check validates the rendered Rollout and
 central ClusterAnalysisTemplate against OpenAPI schemas embedded in the pinned
 `v1.9.1` CRDs. This is stronger than template inspection but still does not
 reproduce Kubernetes admission, defaulting, reconciliation, Prometheus queries,
-or runtime behavior.
+or runtime behavior. The separate Istio dependency check validates the
+VirtualService against the pinned Istio 1.30.3 CRD.

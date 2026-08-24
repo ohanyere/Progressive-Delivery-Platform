@@ -92,8 +92,9 @@ locally observed evidence.
 
 ## Kubernetes package
 
-The Helm chart under `deploy/helm/demo-api` renders the container as one Argo
-Rollouts Rollout and one ordinary Service. From the repository root, run `make
+The Helm chart under `deploy/helm/demo-api` renders the container as an Argo
+Rollout. Canary adds stable/canary Services and an Istio VirtualService, while
+Blue-Green uses active/preview Services. From the repository root, run `make
 demo-api-chart-check`; see the [chart README](../../deploy/helm/demo-api/README.md)
 for values and rendering examples. Rendering validates packaging only and does
 not install the controller, deploy the application, or validate reconciliation.
@@ -105,6 +106,8 @@ The [Blue-Green contract](../../docs/progressive-delivery/blue-green-delivery.md
 documents preview verification, promotion, restoration, and capacity tradeoffs.
 The [Rollout Experiment contract](../../docs/progressive-delivery/rollout-experiments.md)
 documents the optional controlled baseline/candidate gate and its traffic needs.
+The [Istio traffic contract](../../docs/progressive-delivery/istio-traffic-management.md)
+documents the exact Canary routing topology and mesh runtime dependencies.
 
 ### Release examples
 

@@ -7,16 +7,16 @@ it neither publishes an artifact nor deploys anything.
 ## Workflow contract
 
 `.github/workflows/ci.yml` runs for pull requests, pushes to `main`, and manual
-`workflow_dispatch` requests. It has five jobs:
+`workflow_dispatch` requests. It has six jobs:
 
 ```text
 Commit / Pull Request
         |
         v
 Repository Validation
-        |-----------------------------|-----------------------------|
-        v                             v                             v
-Demo API Quality              Helm Chart Validation       Rollouts Foundation
+        |--------------------|--------------------|--------------------|
+        v                    v                    v                    v
+Demo API Quality      Helm Chart Validation  Rollouts Foundation   Istio Platform
         |-- formatting                |-- lint and schema
         |-- module verification       |-- representative renders
         |-- tests                     |-- tag and digest images
@@ -78,7 +78,8 @@ After repository validation, an independent job installs the pinned Helm 3
 version and calls `make demo-api-chart-check`. It lints and renders the
 application package, verifies its values schema, default and experiment-enabled
 Canary plus Blue-Green strategies, Service/selector relationships, experiment
-lifecycle contract, and resource boundary, and does not contact Kubernetes or
+lifecycle/weight contract, VirtualService wiring, and resource boundary, and
+does not contact Kubernetes or
 publish the chart.
 
 ### Argo Rollouts platform
@@ -90,6 +91,14 @@ Rollout strategies, both central ClusterAnalysisTemplates, and the Experiment
 schema contract against pinned CRDs. It requires network
 access to the official chart repository but no cluster, credentials, or write
 permissions.
+
+### Istio platform
+
+The Stage 11 job fetches the exact official Istio `base` and `istiod` charts,
+verifies their `1.30.3` chart/application versions, renders the committed values,
+checks the required networking CRDs and control-plane boundary, and validates
+the application VirtualService against the pinned `networking.istio.io/v1`
+schema. It uses no credentials and never contacts Kubernetes.
 
 ## Workflow controls
 
@@ -132,9 +141,9 @@ Docker runtime suite. Helm is an explicit local prerequisite from Stage 5
 onward. The aggregate explicitly excludes the race detector because this
 workstation lacks the local CGO/GCC prerequisites.
 
-The networked controller dependency check remains an explicit separate command,
-`make argo-rollouts-controller-check`, rather than adding a hidden download to
-`ci-local`.
+The networked controller and Istio dependency checks remain explicit separate
+commands, `make argo-rollouts-controller-check` and `make
+istio-platform-check`, rather than adding hidden downloads to `ci-local`.
 
 Local parsing and command execution can validate most of the workflow contract,
 but only GitHub can validate event handling, action execution, cache behavior,
