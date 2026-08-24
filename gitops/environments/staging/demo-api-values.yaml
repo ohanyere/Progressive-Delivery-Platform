@@ -1,0 +1,19 @@
+replicaCount: 2
+
+image:
+  repository: registry.example.invalid/progressive-demo-api
+  tag: staging-placeholder
+  digest: ""
+
+application:
+  version: staging-placeholder
+  releaseId: staging-git-placeholder
+  errorRate: 0
+  latencyMs: 0
+
+delivery:
+  strategy: canary
+  profile: standard-production
+  experiment:
+    enabled: true
+    profile: standard-comparison

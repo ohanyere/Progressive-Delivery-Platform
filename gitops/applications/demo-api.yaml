@@ -1,0 +1,57 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: demo-api
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions:
+    - missingkey=error
+  generators:
+    - list:
+        elements:
+          - environment: dev
+            namespace: demo-api-dev
+          - environment: staging
+            namespace: demo-api-staging
+          - environment: production
+            namespace: demo-api-production
+  template:
+    metadata:
+      name: demo-api-{{ .environment }}
+      labels:
+        app.kubernetes.io/name: progressive-demo-api
+        app.kubernetes.io/part-of: progressive-delivery
+        platform.example/environment: "{{ .environment }}"
+    spec:
+      project: progressive-delivery
+      source:
+        repoURL: https://example.invalid/progressive-delivery.git
+        targetRevision: main
+        path: deploy/helm/demo-api
+        helm:
+          releaseName: demo-api
+          valueFiles:
+            - ../../../gitops/environments/{{ .environment }}/demo-api-values.yaml
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: "{{ .namespace }}"
+      syncPolicy:
+        automated:
+          prune: true
+          selfHeal: true
+          allowEmpty: false
+        syncOptions:
+          - ApplyOutOfSyncOnly=true
+          - RespectIgnoreDifferences=true
+          - FailOnSharedResource=true
+      ignoreDifferences:
+        - group: networking.istio.io
+          kind: VirtualService
+          name: demo-api-progressive-demo-api-traffic
+          jqPathExpressions:
+            - .spec.http[] | select(.name == "primary").route[].weight
+        - group: ""
+          kind: Service
+          jsonPointers:
+            - /spec/selector/rollouts-pod-template-hash

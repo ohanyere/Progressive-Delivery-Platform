@@ -1,0 +1,23 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: progressive-delivery
+  namespace: argocd
+spec:
+  description: Constrained Demo API progressive-delivery environments
+  sourceRepos:
+    - https://example.invalid/progressive-delivery.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: demo-api-dev
+    - server: https://kubernetes.default.svc
+      namespace: demo-api-staging
+    - server: https://kubernetes.default.svc
+      namespace: demo-api-production
+  namespaceResourceWhitelist:
+    - group: ""
+      kind: Service
+    - group: argoproj.io
+      kind: Rollout
+    - group: networking.istio.io
+      kind: VirtualService

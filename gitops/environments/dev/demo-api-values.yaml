@@ -1,0 +1,19 @@
+replicaCount: 1
+
+image:
+  repository: registry.example.invalid/progressive-demo-api
+  tag: dev-placeholder
+  digest: ""
+
+application:
+  version: dev-placeholder
+  releaseId: dev-git-placeholder
+  errorRate: 0
+  latencyMs: 0
+
+delivery:
+  strategy: canary
+  profile: standard-production
+  experiment:
+    enabled: false
+    profile: standard-comparison
