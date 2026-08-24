@@ -1,0 +1,69 @@
+crds:
+  install: true
+  keep: true
+
+global:
+  logging:
+    format: json
+    level: info
+
+configs:
+  cm:
+    application.resourceTrackingMethod: annotation
+  repositories: {}
+  credentialTemplates: {}
+  clusterCredentials: {}
+
+controller:
+  replicas: 1
+  metrics:
+    enabled: false
+    serviceMonitor:
+      enabled: false
+
+repoServer:
+  replicas: 1
+  metrics:
+    enabled: false
+    serviceMonitor:
+      enabled: false
+
+server:
+  replicas: 1
+  ingress:
+    enabled: false
+  httproute:
+    enabled: false
+  service:
+    type: ClusterIP
+  metrics:
+    enabled: false
+    serviceMonitor:
+      enabled: false
+
+applicationSet:
+  replicas: 1
+  ingress:
+    enabled: false
+  httproute:
+    enabled: false
+  metrics:
+    enabled: false
+    serviceMonitor:
+      enabled: false
+
+dex:
+  enabled: false
+
+notifications:
+  enabled: false
+
+redis:
+  enabled: true
+  metrics:
+    enabled: false
+    serviceMonitor:
+      enabled: false
+
+redis-ha:
+  enabled: false
