@@ -55,11 +55,16 @@ with open(sys.argv[1], encoding="utf-8") as stream:
 expected_strategy = sys.argv[2]
 expected_scale_down_delay = int(sys.argv[3])
 expected_experiment = sys.argv[4] == "true"
-expected_kinds = ["Rollout", "Service"] if expected_strategy == "canary" else ["Rollout", "Service", "Service"]
+expected_kinds = (
+    ["Rollout", "Service", "Service", "VirtualService"]
+    if expected_strategy == "canary"
+    else ["Rollout", "Service", "Service"]
+)
 assert sorted(resource["kind"] for resource in resources) == expected_kinds
 
 rollout = next(resource for resource in resources if resource["kind"] == "Rollout")
 services = [resource for resource in resources if resource["kind"] == "Service"]
+virtual_services = [resource for resource in resources if resource["kind"] == "VirtualService"]
 assert rollout["apiVersion"] == "argoproj.io/v1alpha1"
 
 selector = rollout["spec"]["selector"]["matchLabels"]
@@ -95,6 +100,41 @@ analysis = {
 
 if expected_strategy == "canary":
     canary = strategy["canary"]
+    stable_name = rollout["metadata"]["name"]
+    canary_name = canary["canaryService"]
+    virtual_service = virtual_services[0]
+    route = virtual_service["spec"]["http"][0]
+    assert canary["stableService"] == stable_name
+    assert canary_name.endswith("-canary") and len(canary_name) <= 63
+    assert {service["metadata"]["name"] for service in services} == {
+        stable_name,
+        canary_name,
+    }
+    assert virtual_service["apiVersion"] == "networking.istio.io/v1"
+    assert virtual_service["metadata"]["name"].endswith("-traffic")
+    assert len(virtual_service["metadata"]["name"]) <= 63
+    assert virtual_service["spec"]["hosts"] == [stable_name]
+    assert virtual_service["spec"]["gateways"] == ["mesh"]
+    assert route["name"] == "primary"
+    assert canary["trafficRouting"] == {
+        "istio": {
+            "virtualService": {
+                "name": virtual_service["metadata"]["name"],
+                "routes": [route["name"]],
+            }
+        }
+    }
+    destinations = route["route"]
+    assert [item["destination"]["host"] for item in destinations] == [
+        stable_name,
+        canary_name,
+    ]
+    service_port = services[0]["spec"]["ports"][0]["port"]
+    assert all(item["destination"]["port"]["number"] == service_port for item in destinations)
+    weights = [item["weight"] for item in destinations]
+    assert weights == [100, 0]
+    assert all(isinstance(weight, int) and 0 <= weight <= 100 for weight in weights)
+    assert sum(weights) == 100
     analysis_step = {"analysis": analysis}
     expected_steps = [
         {"setWeight": 5},
@@ -114,12 +154,14 @@ if expected_strategy == "canary":
                             "name": "baseline",
                             "specRef": "stable",
                             "replicas": 1,
+                            "weight": 5,
                             "service": {},
                         },
                         {
                             "name": "candidate",
                             "specRef": "canary",
                             "replicas": 1,
+                            "weight": 5,
                             "service": {},
                         },
                     ],
@@ -176,7 +218,8 @@ if expected_strategy == "canary":
     assert canary["steps"][manual_pause_index] == {"pause": {}}
     if expected_experiment:
         experiment = canary["steps"][6]["experiment"]
-        assert all("weight" not in template for template in experiment["templates"])
+        assert [template["weight"] for template in experiment["templates"]] == [5, 5]
+        assert sum(template["weight"] for template in experiment["templates"]) == 10
     else:
         assert all("experiment" not in step for step in canary["steps"])
 else:
@@ -201,24 +244,17 @@ else:
     assert "autoPromotionSeconds" not in blue_green
     assert "previewReplicaCount" not in blue_green
     assert "experiment" not in blue_green
+    assert not virtual_services
+    assert {"trafficRouting", "stableService", "canaryService"}.isdisjoint(blue_green)
 
-forbidden_keys = {
-    "trafficRouting",
-    "stableService",
-    "canaryService",
-    "rollbackWindow",
+assert "rollbackWindow" not in rollout["spec"]
+
+forbidden_istio_kinds = {
+    "Gateway", "DestinationRule", "ServiceEntry", "Sidecar",
+    "PeerAuthentication", "AuthorizationPolicy", "RequestAuthentication",
+    "EnvoyFilter",
 }
-
-def assert_boundary(value):
-    if isinstance(value, dict):
-        assert forbidden_keys.isdisjoint(value), forbidden_keys.intersection(value)
-        for nested in value.values():
-            assert_boundary(nested)
-    elif isinstance(value, list):
-        for nested in value:
-            assert_boundary(nested)
-
-assert_boundary(rollout)
+assert not forbidden_istio_kinds.intersection(resource["kind"] for resource in resources)
 PY
 }
 
@@ -254,6 +290,7 @@ blue_green_slow_manifest="${temporary_dir}/blue-green-slow.yaml"
 blue_green_tagged_manifest="${temporary_dir}/blue-green-tagged.yaml"
 blue_green_digest_manifest="${temporary_dir}/blue-green-digest.yaml"
 experiment_manifest="${temporary_dir}/experiment.yaml"
+canary_long_name_manifest="${temporary_dir}/canary-long-name.yaml"
 
 helm template demo-api "${CHART_DIR}" >"${default_manifest}"
 helm template healthy "${CHART_DIR}" \
@@ -315,6 +352,8 @@ helm template blue-green-digest "${CHART_DIR}" \
   --set-string "image.digest=${TEST_DIGEST}" >"${blue_green_digest_manifest}"
 helm template experiment "${CHART_DIR}" \
   --set delivery.experiment.enabled=true >"${experiment_manifest}"
+helm template canary-long-name "${CHART_DIR}" \
+  --set fullnameOverride=progressive-demo-api-production-name-near-maximum-length-123456 >"${canary_long_name_manifest}"
 for manifest in \
   "${default_manifest}" "${healthy_manifest}" "${broken_manifest}" \
   "${slow_manifest}" "${tagged_manifest}" "${digest_manifest}"; do
@@ -324,6 +363,7 @@ assert_rollout_structure "${blue_green_manifest}" blueGreen
 assert_rollout_structure "${blue_green_delay_manifest}" blueGreen 60
 assert_rollout_structure "${blue_green_long_name_manifest}" blueGreen
 assert_rollout_structure "${experiment_manifest}" canary 30 true
+assert_rollout_structure "${canary_long_name_manifest}" canary
 for manifest in \
   "${blue_green_healthy_manifest}" "${blue_green_broken_manifest}" \
   "${blue_green_slow_manifest}" "${blue_green_tagged_manifest}" \

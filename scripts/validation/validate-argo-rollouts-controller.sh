@@ -110,6 +110,32 @@ for policy in (production_policy, comparison_policy):
 # The controller materializes Experiment resources from a schema-validated
 # Rollout experiment step; ensure the pinned dependency supplies that CRD.
 crd_schema("experiments.argoproj.io")
+
+provider_rules = [
+    rule
+    for resource in controller_resources
+    if resource.get("kind") in {"Role", "ClusterRole"}
+    for rule in resource.get("rules", [])
+    if "networking.istio.io" in rule.get("apiGroups", [])
+]
+assert len(provider_rules) == 1
+assert set(provider_rules[0]["resources"]) == {"virtualservices", "destinationrules"}
+assert set(provider_rules[0]["verbs"]) == {"watch", "get", "update", "patch", "list"}
+
+unrelated_provider_groups = {
+    "split.smi-spec.io", "getambassador.io", "x.getambassador.io",
+    "elbv2.k8s.aws", "appmesh.k8s.aws", "traefik.containo.us", "traefik.io",
+    "apisix.apache.org", "projectcontour.io", "networking.gloo.solo.io",
+    "gateway.networking.k8s.io",
+}
+rendered_groups = {
+    group
+    for resource in controller_resources
+    if resource.get("kind") in {"Role", "ClusterRole"}
+    for rule in resource.get("rules", [])
+    for group in rule.get("apiGroups", [])
+}
+assert unrelated_provider_groups.isdisjoint(rendered_groups)
 PY
 
 assert_contains() {
@@ -145,5 +171,6 @@ if grep -Fq 'app.kubernetes.io/component: rollouts-metrics' "${rendered_manifest
 fi
 
 echo "Verified Argo Rollouts chart ${actual_chart_version} with appVersion ${actual_app_version}."
-echo "Verified default/experimental Canary, Blue-Green, analysis policies, and Experiment CRD contracts."
+echo "Verified Istio-only provider RBAC without unrelated traffic-provider permissions."
+echo "Verified routed default/experimental Canary, Blue-Green, analysis policies, and Experiment CRD contracts."
 echo "Argo Rollouts controller rendering validation passed."

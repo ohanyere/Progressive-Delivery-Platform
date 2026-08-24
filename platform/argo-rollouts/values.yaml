@@ -11,7 +11,18 @@ controller:
       enabled: false
 
 providerRBAC:
-  enabled: false
+  enabled: true
+  providers:
+    istio: true
+    smi: false
+    ambassador: false
+    awsLoadBalancerController: false
+    awsAppMesh: false
+    traefik: false
+    apisix: false
+    contour: false
+    glooPlatform: false
+    gatewayAPI: false
 
 dashboard:
   enabled: false

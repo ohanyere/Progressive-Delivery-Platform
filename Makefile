@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check demo-api-chart-lint demo-api-chart-render demo-api-chart-check argo-rollouts-analysis-check argo-rollouts-controller-render argo-rollouts-controller-check
+.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check demo-api-chart-lint demo-api-chart-render demo-api-chart-check argo-rollouts-analysis-check argo-rollouts-controller-render argo-rollouts-controller-check istio-platform-render istio-platform-check
 
 DEMO_API_IMAGE ?= progressive-demo-api:local
 IMAGE_REVISION ?= $(shell git rev-parse --verify HEAD 2>/dev/null || printf unknown)
@@ -20,6 +20,7 @@ status: ## Show repository and implementation status
 	@echo "Automated analysis: IMPLEMENTED (static policy/CRD validation)"
 	@echo "Blue-Green delivery: IMPLEMENTED (offline strategy validation)"
 	@echo "Rollout experiments: IMPLEMENTED (offline lifecycle validation)"
+	@echo "Istio traffic management: IMPLEMENTED (offline routing validation)"
 	@echo "Remaining platform capabilities: PLANNED"
 	@echo "Cluster integrations: PLANNED (not runtime validated)"
 	@git status --short --branch
@@ -91,3 +92,9 @@ argo-rollouts-controller-render: ## Render the pinned Argo Rollouts controller c
 
 argo-rollouts-controller-check: ## Validate the pinned Argo Rollouts controller contract
 	@./scripts/validation/validate-argo-rollouts-controller.sh
+
+istio-platform-render: ## Render the pinned Istio base and control-plane charts
+	@./scripts/validation/validate-istio-platform.sh --render
+
+istio-platform-check: ## Validate the network-fetched pinned Istio platform contract
+	@./scripts/validation/validate-istio-platform.sh
