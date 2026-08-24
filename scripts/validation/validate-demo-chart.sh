@@ -43,7 +43,8 @@ assert_rollout_structure() {
   local manifest="$1"
   local expected_strategy="$2"
   local expected_scale_down_delay="${3:-30}"
-  python3 - "${manifest}" "${expected_strategy}" "${expected_scale_down_delay}" <<'PY'
+  local expected_experiment="${4:-false}"
+  python3 - "${manifest}" "${expected_strategy}" "${expected_scale_down_delay}" "${expected_experiment}" <<'PY'
 import sys
 
 import yaml
@@ -53,6 +54,7 @@ with open(sys.argv[1], encoding="utf-8") as stream:
 
 expected_strategy = sys.argv[2]
 expected_scale_down_delay = int(sys.argv[3])
+expected_experiment = sys.argv[4] == "true"
 expected_kinds = ["Rollout", "Service"] if expected_strategy == "canary" else ["Rollout", "Service", "Service"]
 assert sorted(resource["kind"] for resource in resources) == expected_kinds
 
@@ -101,6 +103,64 @@ if expected_strategy == "canary":
         {"setWeight": 20},
         {"pause": {"duration": "5m"}},
         analysis_step,
+    ]
+    if expected_experiment:
+        expected_steps.append(
+            {
+                "experiment": {
+                    "duration": "5m",
+                    "templates": [
+                        {
+                            "name": "baseline",
+                            "specRef": "stable",
+                            "replicas": 1,
+                            "service": {},
+                        },
+                        {
+                            "name": "candidate",
+                            "specRef": "canary",
+                            "replicas": 1,
+                            "service": {},
+                        },
+                    ],
+                    "analyses": [
+                        {
+                            "name": "standard-comparison",
+                            "templateName": "standard-comparison",
+                            "clusterScope": True,
+                            "requiredForCompletion": True,
+                            "args": [
+                                {
+                                    "name": "namespace",
+                                    "valueFrom": {
+                                        "fieldRef": {
+                                            "fieldPath": "metadata.namespace"
+                                        }
+                                    },
+                                },
+                                {
+                                    "name": "application-name",
+                                    "valueFrom": {
+                                        "fieldRef": {
+                                            "fieldPath": "metadata.labels['app.kubernetes.io/name']"
+                                        }
+                                    },
+                                },
+                                {
+                                    "name": "baseline-hash",
+                                    "value": "{{templates.baseline.podTemplateHash}}",
+                                },
+                                {
+                                    "name": "candidate-hash",
+                                    "value": "{{templates.candidate.podTemplateHash}}",
+                                },
+                            ],
+                        }
+                    ],
+                }
+            }
+        )
+    expected_steps.extend([
         {"setWeight": 50},
         {"pause": {"duration": "5m"}},
         analysis_step,
@@ -109,10 +169,16 @@ if expected_strategy == "canary":
         {"pause": {"duration": "5m"}},
         analysis_step,
         {"setWeight": 100},
-    ]
+    ])
     assert canary["steps"] == expected_steps
     assert "analysis" not in canary, "background analysis is forbidden"
-    assert canary["steps"][9] == {"pause": {}}
+    manual_pause_index = 10 if expected_experiment else 9
+    assert canary["steps"][manual_pause_index] == {"pause": {}}
+    if expected_experiment:
+        experiment = canary["steps"][6]["experiment"]
+        assert all("weight" not in template for template in experiment["templates"])
+    else:
+        assert all("experiment" not in step for step in canary["steps"])
 else:
     blue_green = strategy["blueGreen"]
     active_name = rollout["metadata"]["name"]
@@ -134,13 +200,13 @@ else:
     }
     assert "autoPromotionSeconds" not in blue_green
     assert "previewReplicaCount" not in blue_green
+    assert "experiment" not in blue_green
 
 forbidden_keys = {
     "trafficRouting",
     "stableService",
     "canaryService",
     "rollbackWindow",
-    "experiment",
 }
 
 def assert_boundary(value):
@@ -187,6 +253,7 @@ blue_green_broken_manifest="${temporary_dir}/blue-green-broken.yaml"
 blue_green_slow_manifest="${temporary_dir}/blue-green-slow.yaml"
 blue_green_tagged_manifest="${temporary_dir}/blue-green-tagged.yaml"
 blue_green_digest_manifest="${temporary_dir}/blue-green-digest.yaml"
+experiment_manifest="${temporary_dir}/experiment.yaml"
 
 helm template demo-api "${CHART_DIR}" >"${default_manifest}"
 helm template healthy "${CHART_DIR}" \
@@ -246,6 +313,8 @@ helm template blue-green-digest "${CHART_DIR}" \
   --set image.repository=registry.example.com/team/demo-api \
   --set image.tag=ignored \
   --set-string "image.digest=${TEST_DIGEST}" >"${blue_green_digest_manifest}"
+helm template experiment "${CHART_DIR}" \
+  --set delivery.experiment.enabled=true >"${experiment_manifest}"
 for manifest in \
   "${default_manifest}" "${healthy_manifest}" "${broken_manifest}" \
   "${slow_manifest}" "${tagged_manifest}" "${digest_manifest}"; do
@@ -254,6 +323,7 @@ done
 assert_rollout_structure "${blue_green_manifest}" blueGreen
 assert_rollout_structure "${blue_green_delay_manifest}" blueGreen 60
 assert_rollout_structure "${blue_green_long_name_manifest}" blueGreen
+assert_rollout_structure "${experiment_manifest}" canary 30 true
 for manifest in \
   "${blue_green_healthy_manifest}" "${blue_green_broken_manifest}" \
   "${blue_green_slow_manifest}" "${blue_green_tagged_manifest}" \
@@ -306,6 +376,12 @@ assert_rejected delivery-strategy --set delivery.strategy=rolling
 assert_rejected delivery-profile --set delivery.profile=unapproved
 assert_rejected scale-down-delay --set delivery.blueGreen.scaleDownDelaySeconds=29
 assert_rejected scale-down-delay-type --set-string delivery.blueGreen.scaleDownDelaySeconds=thirty
+assert_rejected blue-green-experiment --set delivery.strategy=blueGreen --set delivery.experiment.enabled=true
+assert_rejected experiment-profile --set delivery.experiment.profile=unapproved
+assert_rejected experiment-enabled-type --set-string delivery.experiment.enabled=true
+assert_rejected experiment-weight --set delivery.experiment.weight=50
+assert_rejected experiment-threshold --set delivery.experiment.maxErrorDelta=0.5
+assert_rejected experiment-structure --set-json 'delivery.experiment.templates=[{"name":"unsafe"}]'
 assert_rejected legacy-canary-profile --set rollout.canary.profile=standard-production
 assert_rejected legacy-raw-steps --set-json 'rollout.canary.steps=[{"setWeight":100}]'
 

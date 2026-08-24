@@ -5,7 +5,8 @@ set -euo pipefail
 readonly ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly PLATFORM_DIR="${ROOT_DIR}/platform/argo-rollouts"
 readonly APPLICATION_CHART_DIR="${ROOT_DIR}/deploy/helm/demo-api"
-readonly ANALYSIS_POLICY_FILE="${PLATFORM_DIR}/analysis/standard-production.yaml"
+readonly PRODUCTION_POLICY_FILE="${PLATFORM_DIR}/analysis/standard-production.yaml"
+readonly COMPARISON_POLICY_FILE="${PLATFORM_DIR}/analysis/standard-comparison.yaml"
 readonly VERSION_FILE="${PLATFORM_DIR}/version.env"
 readonly CHART_REPOSITORY="https://argoproj.github.io/argo-helm"
 
@@ -63,10 +64,13 @@ fi
 
 application_manifest="${temporary_dir}/application.yaml"
 blue_green_manifest="${temporary_dir}/blue-green-application.yaml"
+experiment_manifest="${temporary_dir}/experiment-application.yaml"
 helm template demo-api "${APPLICATION_CHART_DIR}" >"${application_manifest}"
 helm template demo-api "${APPLICATION_CHART_DIR}" \
   --set delivery.strategy=blueGreen >"${blue_green_manifest}"
-python3 - "${rendered_manifest}" "${application_manifest}" "${blue_green_manifest}" "${ANALYSIS_POLICY_FILE}" <<'PY'
+helm template demo-api "${APPLICATION_CHART_DIR}" \
+  --set delivery.experiment.enabled=true >"${experiment_manifest}"
+python3 - "${rendered_manifest}" "${application_manifest}" "${blue_green_manifest}" "${experiment_manifest}" "${PRODUCTION_POLICY_FILE}" "${COMPARISON_POLICY_FILE}" <<'PY'
 import sys
 
 import jsonschema
@@ -79,7 +83,11 @@ with open(sys.argv[2], encoding="utf-8") as stream:
 with open(sys.argv[3], encoding="utf-8") as stream:
     blue_green_resources = [document for document in yaml.safe_load_all(stream) if document]
 with open(sys.argv[4], encoding="utf-8") as stream:
-    analysis_policy = yaml.safe_load(stream)
+    experiment_resources = [document for document in yaml.safe_load_all(stream) if document]
+with open(sys.argv[5], encoding="utf-8") as stream:
+    production_policy = yaml.safe_load(stream)
+with open(sys.argv[6], encoding="utf-8") as stream:
+    comparison_policy = yaml.safe_load(stream)
 
 def crd_schema(name):
     crd = next(
@@ -92,12 +100,16 @@ def crd_schema(name):
     return version["schema"]["openAPIV3Schema"]
 
 rollout_schema = crd_schema("rollouts.argoproj.io")
-for resources in (application_resources, blue_green_resources):
+for resources in (application_resources, blue_green_resources, experiment_resources):
     rollout = next(resource for resource in resources if resource.get("kind") == "Rollout")
     jsonschema.Draft7Validator(rollout_schema).validate(rollout)
-jsonschema.Draft7Validator(
-    crd_schema("clusteranalysistemplates.argoproj.io")
-).validate(analysis_policy)
+analysis_schema = crd_schema("clusteranalysistemplates.argoproj.io")
+for policy in (production_policy, comparison_policy):
+    jsonschema.Draft7Validator(analysis_schema).validate(policy)
+
+# The controller materializes Experiment resources from a schema-validated
+# Rollout experiment step; ensure the pinned dependency supplies that CRD.
+crd_schema("experiments.argoproj.io")
 PY
 
 assert_contains() {
@@ -110,6 +122,7 @@ assert_contains() {
 
 assert_contains "kind: CustomResourceDefinition"
 assert_contains "name: rollouts.argoproj.io"
+assert_contains "name: experiments.argoproj.io"
 assert_contains "kind: Deployment"
 assert_contains "app.kubernetes.io/component: rollouts-controller"
 assert_contains "kind: ServiceAccount"
@@ -132,5 +145,5 @@ if grep -Fq 'app.kubernetes.io/component: rollouts-metrics' "${rendered_manifest
 fi
 
 echo "Verified Argo Rollouts chart ${actual_chart_version} with appVersion ${actual_app_version}."
-echo "Verified Canary/Blue-Green Rollouts and ClusterAnalysisTemplate against pinned CRD schemas."
+echo "Verified default/experimental Canary, Blue-Green, analysis policies, and Experiment CRD contracts."
 echo "Argo Rollouts controller rendering validation passed."
