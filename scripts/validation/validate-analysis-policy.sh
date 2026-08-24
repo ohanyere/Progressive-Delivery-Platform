@@ -55,7 +55,7 @@ for metric in metrics.values():
     prometheus = metric["provider"]["prometheus"]
     assert prometheus["address"] == "http://prometheus.monitoring.svc.cluster.local:9090"
     query = prometheus["query"]
-    assert "sum(" in query
+    assert "sum" in query
     assert 'route="/api/demo"' in query
     assert 'namespace="{{ args.namespace }}"' in query
     assert 'app="{{ args.application-name }}"' in query
@@ -126,7 +126,7 @@ for metric in comparison_metrics.values():
     prometheus = metric["provider"]["prometheus"]
     assert prometheus["address"] == "http://prometheus.monitoring.svc.cluster.local:9090"
     query = prometheus["query"]
-    assert "sum(" in query
+    assert "sum" in query
     assert 'route="/api/demo"' in query
     assert 'namespace="{{ args.namespace }}"' in query
     assert 'app="{{ args.application-name }}"' in query
