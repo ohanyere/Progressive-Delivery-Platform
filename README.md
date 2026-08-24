@@ -54,6 +54,7 @@ Status terms have precise meanings:
 | Demo API | IMPLEMENTED | Unit tests, static analysis, and local HTTP verification |
 | Application metrics contract | IMPLEMENTED | Prometheus instrumentation, contract tests, and local exposition verification |
 | Container build and local runtime | VALIDATED | Minimal non-root image and passing local Docker runtime suite |
+| CI quality gates | IMPLEMENTED | Workflow, immutable action pins, local-equivalent checks; hosted execution pending |
 | Remaining platform capabilities | PLANNED | Defined in the roadmap |
 | Kubernetes integrations | PLANNED | Live cluster validation is unavailable |
 
@@ -74,7 +75,7 @@ interpreted as production-validated until its status is explicitly `VALIDATED`.
 | `load-tests/` | Performance and resilience workloads |
 | `scripts/` | Bootstrap, validation, demo, and cleanup automation |
 | `docs/` | Architecture, decisions, practices, and runbooks |
-| `.github/` | Collaboration and, in a later stage, CI configuration |
+| `.github/` | Collaboration templates and CI configuration |
 
 ## Development philosophy
 
@@ -116,13 +117,15 @@ environment.
 ## Roadmap
 
 The staged delivery plan is maintained in [docs/roadmap.md](docs/roadmap.md).
-Stages 0–3 establish the repository, local Demo API, application metrics
-contract, and production-oriented local container. Later platform capabilities
-remain planned.
+Stages 0–4 establish the repository, local Demo API, application metrics
+contract, production-oriented local container, and automated CI contract.
+Hosted CI execution remains pending until a Git remote is available. Later
+platform capabilities remain planned.
 
 ## Development and contribution notes
 
-Start with `make help`, then run `make validate` before proposing a change.
+Start with `make help`, then run `make ci-local` before proposing a change when
+Docker is available. The local aggregate excludes the hosted race-detector gate.
 Keep changes scoped to one roadmap objective, update status and evidence when
 behavior changes, and document architecture-impacting choices with an ADR.
 Never commit a local `.env`; copy `.env.example` when local configuration is
