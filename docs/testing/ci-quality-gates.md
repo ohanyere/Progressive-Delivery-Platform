@@ -76,15 +76,16 @@ image exists only in that job's local Docker daemon and is never pushed.
 
 After repository validation, an independent job installs the pinned Helm 3
 version and calls `make demo-api-chart-check`. It lints and renders the
-application package, verifies its values schema, Stage 8 analyzed canary steps,
-and resource boundary, and does not contact Kubernetes or publish the chart.
+application package, verifies its values schema, analyzed Canary and Blue-Green
+strategies, Service/selector relationships, and resource boundary, and does not
+contact Kubernetes or publish the chart.
 
 ### Argo Rollouts platform
 
 Another independent job loads the centralized version pins, downloads the exact
 official Argo Rollouts chart, validates the shared analysis policy, verifies
 chart/application metadata, renders controller RBAC and CRDs, and validates the
-Rollout and ClusterAnalysisTemplate against pinned schemas. It requires network
+both Rollout strategies and the ClusterAnalysisTemplate against pinned schemas. It requires network
 access to the official chart repository but no cluster, credentials, or write
 permissions.
 

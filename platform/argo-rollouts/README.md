@@ -26,6 +26,10 @@ an approved analysis profile. The platform owns the profile's PromQL,
 thresholds, and stable Prometheus endpoint contract. This prevents each
 application from silently weakening the standard production policy.
 
+Applications may now declare Canary or Blue-Green intent. The controller
+executes either strategy, mutates Blue-Green active/preview Service selectors,
+and runs the same central policy before and after promotion.
+
 ## Local rendering
 
 The validation command fetches the exact pinned official chart without adding a

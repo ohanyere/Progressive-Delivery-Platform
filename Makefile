@@ -18,6 +18,7 @@ status: ## Show repository and implementation status
 	@echo "Argo Rollouts foundation: IMPLEMENTED (offline render validation)"
 	@echo "Canary delivery: IMPLEMENTED (offline structural validation)"
 	@echo "Automated analysis: IMPLEMENTED (static policy/CRD validation)"
+	@echo "Blue-Green delivery: IMPLEMENTED (offline strategy validation)"
 	@echo "Remaining platform capabilities: PLANNED"
 	@echo "Cluster integrations: PLANNED (not runtime validated)"
 	@git status --short --branch

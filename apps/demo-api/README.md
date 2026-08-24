@@ -101,6 +101,8 @@ The [canary delivery contract](../../docs/progressive-delivery/canary-delivery.m
 documents the current requested weights, pauses, manual gate, and limitations.
 The [automated-analysis contract](../../docs/progressive-delivery/automated-analysis.md)
 defines how the central platform policy will evaluate candidate request signals.
+The [Blue-Green contract](../../docs/progressive-delivery/blue-green-delivery.md)
+documents preview verification, promotion, restoration, and capacity tradeoffs.
 
 ### Release examples
 

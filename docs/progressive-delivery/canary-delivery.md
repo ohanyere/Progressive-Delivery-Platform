@@ -121,8 +121,8 @@ problem is understood. Runtime behavior remains unvalidated without a cluster.
 
 Stage 7 exposed a raw step array for reusable rendering. Stage 8 retires that
 escape hatch because arbitrary steps could bypass mandatory production
-analysis. Values now select `rollout.canary.profile: standard-production`, the
-only approved profile. Adding another profile later requires an explicit
+analysis. Values now select `delivery.strategy: canary` and
+`delivery.profile: standard-production`, the only approved profile. Adding another profile later requires an explicit
 platform policy and schema change rather than an application-local override.
 
 ## Progress deadline review
@@ -134,10 +134,12 @@ inflate the deadline. Cluster behavior will still require runtime validation.
 
 ## Remaining boundaries
 
-The application still renders exactly one Rollout and one Service. It contains
+In Canary mode the application still renders exactly one Rollout and one
+Service. It contains
 no traffic routing, stable/canary Services, application-owned analysis policy,
-blue-green strategy, Experiment, automatic rollback window, or notifications.
-Analysis is inline and references the central cluster-scoped policy.
+Experiment, automatic rollback window, or notifications. Analysis is inline and
+references the central cluster-scoped policy. Stage 9 adds Blue-Green as a
+separate selectable strategy; see its [delivery contract](blue-green-delivery.md).
 
 The networked controller dependency check validates the rendered Rollout and
 central ClusterAnalysisTemplate against OpenAPI schemas embedded in the pinned

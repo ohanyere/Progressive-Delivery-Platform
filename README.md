@@ -59,6 +59,7 @@ Status terms have precise meanings:
 | Argo Rollouts foundation | IMPLEMENTED | Pinned controller/CRD and application workload contract validated offline |
 | Canary delivery | IMPLEMENTED | Analyzed weight/pause sequence and manual gate validated structurally |
 | Automated analysis | IMPLEMENTED | Central telemetry policy and inline Rollout gates validated statically |
+| Blue-Green delivery | IMPLEMENTED | Selectable active/preview strategy and pre/post analysis validated offline |
 | Remaining platform capabilities | PLANNED | Defined in the roadmap |
 | Kubernetes integrations | PLANNED | Live cluster validation is unavailable |
 
@@ -127,9 +128,9 @@ Prometheus server integration exists. Each future integration remains
 ## Roadmap
 
 The staged delivery plan is maintained in [docs/roadmap.md](docs/roadmap.md).
-Stages 0–8 establish the repository, local Demo API, application metrics
+Stages 0–9 establish the repository, local Demo API, application metrics
 contract, production-oriented local container, automated CI contract, and Helm
-application package using a telemetry-gated Argo Rollouts canary contract.
+application package using telemetry-gated Canary and Blue-Green contracts.
 Hosted CI execution, Prometheus execution, and Kubernetes runtime validation
 remain pending. Later platform capabilities remain planned.
 

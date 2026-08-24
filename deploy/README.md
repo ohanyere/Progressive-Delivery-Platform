@@ -4,6 +4,6 @@
 Argo Rollouts Rollout and one ordinary Service; see the chart README and the
 [application-packaging contract](../docs/architecture/application-packaging.md).
 
-The current Rollout contains the Stage 8 analyzed progressive canary sequence.
+The chart supports the Stage 8 analyzed Canary and Stage 9 Blue-Green strategies.
 The analysis policy is centrally owned under `platform/argo-rollouts/analysis`;
-blue-green and experiments remain deferred.
+experiments remain deferred.

@@ -5,15 +5,16 @@ its deliverables exist and its stated evidence is recorded. Cluster-dependent
 behavior remains `IMPLEMENTED`, not `VALIDATED`, until an integration environment
 is available.
 
-Current progress: Stages 0, 1, 2, 4, 5, 6, 7, and 8 are `IMPLEMENTED`, and Stage 3 is
+Current progress: Stages 0, 1, 2, 4, 5, 6, 7, 8, and 9 are `IMPLEMENTED`, and Stage 3 is
 `VALIDATED` in the local Docker runtime. Stage 4 has local-equivalent evidence,
 but hosted GitHub Actions and its race-detector gate remain pending until a
 remote is available. Stage 5 has local Helm lint, schema, and render evidence,
 and Stage 6 has pinned controller/application rendering evidence, but the Demo
 API has not been reconciled on Kubernetes or integrated with a Prometheus
 server. Stage 7 has offline sequence/schema evidence, and Stage 8 has static
-policy, PromQL-contract, and pinned-CRD evidence. Stage 9 and later remain
-`PLANNED`.
+policy, PromQL-contract, and pinned-CRD evidence. Stage 9 has offline Canary and
+Blue-Green strategy, Service, promotion-analysis, and CRD evidence. Stage 10 and
+later remain `PLANNED`.
 
 A Stage 4 CI pass means that the source commit satisfies the current build and
 quality contract. It does not imply artifact publishing, packaging, or
@@ -30,7 +31,7 @@ deployment; those capabilities belong to later stages.
 | **6 — Argo Rollouts Foundation (`IMPLEMENTED`)** | Pin the central controller/CRD dependency and replace the Demo API Deployment with a step-free basic-canary Rollout. | Pinned upstream controller and application Rollout render checks pass offline. | CRD admission, controller availability, reconciliation, and traffic behavior wait. | Controller chart metadata/CRDs and application Rollout boundaries are reproducibly validated. |
 | **7 — Canary Delivery (`IMPLEMENTED`)** | Define reusable 5→20→50→75→100 canary weights, timed observation pauses, and a manual promotion gate. | Exact default/custom sequence, schema-failure, and stage-boundary checks pass offline. | Controller reconciliation, ReplicaSet scaling, pause/promotion/abort behavior, and traffic distribution wait. | Helm-rendered structural contract and operator semantics are documented and tested. |
 | **8 — Automated Analysis (`IMPLEMENTED`)** | Add a central production analysis profile and gate canary progression with minimum-sample, error-rate, success-rate, and p95-latency evidence. | Policy/PromQL contracts, inline step placement, no-data semantics, and pinned CRD schemas pass offline. | Prometheus enrichment/query execution, AnalysisRun lifecycle, and automatic abort wait. | Deterministic structural checks and documented runtime acceptance scenarios. |
-| **9 — Blue-Green Delivery** | Add preview, promotion, and rollback workflow. | Render and test service/selector relationships. | Preview routing and cutover wait. | Static invariants and observed cutover evidence. |
+| **9 — Blue-Green Delivery (`IMPLEMENTED`)** | Add selectable Blue-Green active/preview Services, manual promotion, central pre/post analysis, and delayed old-ReplicaSet scale-down without replacing Canary. | Both strategies, exact resource/selector contracts, analysis references, values failures, and pinned CRD schemas pass offline. | Preview traffic, selector mutation, AnalysisRuns, cutover, restoration, and scale-down wait. | Structural and schema evidence plus documented runtime acceptance flow. |
 | **10 — Rollout Experiments** | Support controlled baseline/candidate experiments and analysis. | Validate experiment composition and analysis fixtures. | Scheduling, traffic, and result handling wait. | Repeatable scenario with recorded outcome. |
 | **11 — Istio Traffic Management** | Add weighted routing and stable/candidate traffic integration. | Lint and test resource relationships and weights. | Data-plane traffic distribution and failure modes wait. | Distribution measurements and rollback evidence. |
 | **12 — GitOps and Argo CD** | Define application hierarchy, environment promotion, sync, and drift handling. | Render and validate desired-state composition. | Reconciliation, sync waves, and drift recovery wait. | Auditable promotion plus reconciliation evidence. |

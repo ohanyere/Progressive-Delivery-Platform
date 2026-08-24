@@ -1,9 +1,10 @@
 # Progressive Delivery Demo API chart
 
 This Helm v3 application chart packages the existing Demo API container as one
-Argo Rollouts Rollout and one ordinary Kubernetes Service. Stage 8 gates its
-progressive canary sequence with a centrally owned automated-analysis policy.
-It still has no service-mesh traffic routing.
+Argo Rollouts Rollout with selectable Canary or Blue-Green delivery. Both reuse
+the centrally owned automated-analysis policy. Canary renders one Service;
+Blue-Green renders primary/active and preview Services. Neither uses a service
+mesh.
 
 ## Prerequisites
 
@@ -29,7 +30,7 @@ in scope:
 helm install demo-api deploy/helm/demo-api
 ```
 
-No cluster installation was performed during Stages 5–8.
+No cluster installation was performed during Stages 5–9.
 
 ## Public values
 
@@ -52,7 +53,9 @@ No cluster installation was performed during Stages 5–8.
 | `rollout.progressDeadlineSeconds` | `600` | Deadline for rollout progress |
 | `rollout.maxSurge` | `25%` | Basic canary rolling surge bound |
 | `rollout.maxUnavailable` | `0` | Basic canary unavailability bound |
-| `rollout.canary.profile` | `standard-production` | Approved central analysis profile; currently the only allowed value |
+| `delivery.strategy` | `canary` | Delivery intent: `canary` or `blueGreen` |
+| `delivery.profile` | `standard-production` | Approved central analysis profile; currently the only allowed value |
+| `delivery.blueGreen.scaleDownDelaySeconds` | `30` | Delay before the old active ReplicaSet scales down; minimum 30 |
 | `nameOverride` | empty | Override the chart-derived name |
 | `fullnameOverride` | empty | Override the complete release resource name |
 
@@ -99,7 +102,8 @@ analysis; and finally requests 100%.
 
 Each inline analysis references the central
 `ClusterAnalysisTemplate/standard-production` with `clusterScope: true` and
-passes namespace, application name, and the latest ReplicaSet hash. The chart
+passes namespace, application name, and the latest ReplicaSet as
+`candidate-hash`. The chart
 does not contain PromQL or thresholds. Raw custom step arrays are no longer a
 public value because they could bypass the required production safety gates.
 
@@ -108,6 +112,33 @@ ReplicaSet scaling. These values are not exact HTTP percentages, especially at
 the default two replicas. The single Service continues selecting eligible Pods
 by stable base labels. The manual `pause: {}` follows successful 50% analysis
 and requires an operator promotion command in a future live environment.
+
+### Blue-Green strategy
+
+Render the alternative strategy without contacting Kubernetes:
+
+```bash
+helm template demo-api deploy/helm/demo-api \
+  --set delivery.strategy=blueGreen
+```
+
+The primary Service keeps its normal name and becomes `activeService`. A second
+`-preview` Service exposes the candidate before cutover. Both begin with the same
+base selectors; Argo Rollouts adds and changes the ReplicaSet hash selector at
+runtime. The chart never hardcodes that hash.
+
+The preview runs at the full `replicaCount`; `previewReplicaCount` is omitted.
+Pre-promotion `standard-production` analysis must receive at least 20 deliberate
+requests through the preview Service. Production traffic cannot satisfy this
+gate while it remains on the active Service, and Stage 9 does not install a load
+generator.
+
+After successful pre-promotion analysis, `autoPromotionEnabled: false` pauses
+for a human. Promotion switches the primary Service, then runs the same policy
+as post-promotion analysis. A failed or errored post-promotion run causes native
+Argo Rollouts abort/restoration behavior. The old ReplicaSet remains for at least
+the configured 30-second scale-down delay. During an update both full-sized
+ReplicaSets may run, temporarily doubling application capacity.
 
 ## Validation and current limitations
 
@@ -119,13 +150,15 @@ make demo-api-chart-check
 
 The values schema protects important public inputs. The validation suite checks
 default, healthy, broken, slow, tag, and digest rendering; representative schema
-failures; the exact analyzed sequence and arguments; manual-pause semantics;
-stable resource kinds; and future-stage boundaries. Semantic inspection
+failures; exact Canary and Blue-Green strategies; Service names/selectors;
+pre/post-promotion analysis and arguments; manual-promotion semantics; and
+future-stage boundaries. Semantic inspection
 requires Python 3 with PyYAML in addition to Helm.
 
 This initial workload intentionally has no probes, resources, security contexts,
 autoscaling, disruption policy, network policy, ingress, hooks, or CRDs. Runtime
 hardening belongs to Stage 19. The central Prometheus endpoint and target labels
 are unfulfilled runtime dependencies; the chart contains no analysis policy,
-traffic router, extra traffic Service, blue-green strategy, or rollback window.
-See the [automated-analysis contract](../../../docs/progressive-delivery/automated-analysis.md).
+traffic router, Experiment, or rollback window. See the
+[automated-analysis contract](../../../docs/progressive-delivery/automated-analysis.md)
+and [Blue-Green contract](../../../docs/progressive-delivery/blue-green-delivery.md).

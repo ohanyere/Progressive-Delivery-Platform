@@ -19,3 +19,7 @@ Prometheus discovery must attach `namespace`, `app`, and
 `rollouts_pod_template_hash` target labels to scraped application series. The
 application itself remains responsible only for bounded application labels such
 as route, method, and status code.
+
+The strategy-neutral `candidate-hash` argument selects either a Canary candidate
+or a Blue-Green preview. Canary inline analysis and Blue-Green pre/post-promotion
+analysis intentionally reuse the same policy.

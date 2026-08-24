@@ -59,7 +59,8 @@ Every analysis invocation passes only:
 
 - `namespace`, from Rollout `metadata.namespace`;
 - `application-name`, from the Rollout's `app.kubernetes.io/name` label;
-- `canary-hash`, from `podTemplateHashValue: Latest`.
+- `candidate-hash`, from `podTemplateHashValue: Latest`; this strategy-neutral
+  name applies to both a Canary candidate and a Blue-Green preview.
 
 Prometheus discovery must enrich scraped series with the bounded target labels
 `namespace`, `app`, and `rollouts_pod_template_hash`. Application
@@ -109,9 +110,12 @@ distinguishing a clear absence of requests from low but ambiguous evidence.
 100
 ```
 
-Traffic remains approximately replica-weighted because Stage 8 has no traffic
+Canary traffic remains approximately replica-weighted because Stage 8 has no traffic
 router. Stage 11 will separate request percentages from Pod counts with Istio;
 the same central analysis policy can continue selecting the candidate hash.
+
+Stage 9 also reuses this exact policy for Blue-Green pre- and post-promotion
+analysis. See the [Blue-Green delivery contract](blue-green-delivery.md).
 
 ## Future runtime demonstrations
 
