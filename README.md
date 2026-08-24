@@ -58,6 +58,10 @@ Status terms have precise meanings:
 | Remaining platform capabilities | PLANNED | Defined in the roadmap |
 | Kubernetes integrations | PLANNED | Live cluster validation is unavailable |
 
+For CI, `PASS` means only that a commit satisfies the current build and quality
+contract and is acceptable to become a release artifact. It does not mean an
+image was published or an application was deployed.
+
 The platform is being implemented code-first while live Kubernetes cluster
 validation is temporarily unavailable. Nothing in this repository should be
 interpreted as production-validated until its status is explicitly `VALIDATED`.

@@ -35,6 +35,11 @@ Container Validation
       CI PASS
 ```
 
+`CI PASS` does not mean the application was deployed. It means only that the
+commit satisfies the current build and quality contract and is acceptable to
+become a release artifact. Packaging, publishing, and deployment are separate
+future stages.
+
 The dependency chain avoids spending container-runner time when repository or
 Go correctness has already failed. Every command is a required gate: the
 workflow has no `continue-on-error` or failure-masking fallback.

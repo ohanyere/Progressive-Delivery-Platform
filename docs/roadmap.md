@@ -11,6 +11,10 @@ but hosted GitHub Actions and its race-detector gate remain pending until a
 remote is available. The Demo API has not been validated on Kubernetes or
 integrated with a Prometheus server. Stage 5 and later remain `PLANNED`.
 
+A Stage 4 CI pass means that the source commit satisfies the current build and
+quality contract. It does not imply artifact publishing, packaging, or
+deployment; those capabilities belong to later stages.
+
 | Stage | Objective and major deliverables | Without a cluster | Cluster integration | Completion evidence |
 | --- | --- | --- | --- | --- |
 | **0 — Repository Foundation (`IMPLEMENTED`)** | Establish structure, project contracts, architecture, roadmap, ADR framework, hygiene, and local validation. | Validate files, layout, tracked-file safety, and tooling. | Nothing required. | Clean commits and passing repository validation. |
