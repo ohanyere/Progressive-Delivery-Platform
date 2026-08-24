@@ -16,10 +16,11 @@ and retention enabled, two controller replicas, and cluster RBAC. Provider-speci
 traffic RBAC, the dashboard, the metrics Service, and ServiceMonitor are disabled.
 No notification credentials, secrets, or traffic-router configuration exists.
 
-The controller, CRDs, and
-[`standard-production`](analysis/standard-production.yaml) analysis policy are
-platform dependencies shared by application namespaces. They must not be copied
-into every application chart.
+The controller, CRDs, and the
+[`standard-production`](analysis/standard-production.yaml) absolute-health and
+[`standard-comparison`](analysis/standard-comparison.yaml) comparative analysis
+policies are platform dependencies shared by application namespaces. They must
+not be copied into every application chart.
 
 Application charts own their Rollout, workload configuration, and reference to
 an approved analysis profile. The platform owns the profile's PromQL,

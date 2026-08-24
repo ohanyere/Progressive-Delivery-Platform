@@ -30,7 +30,7 @@ in scope:
 helm install demo-api deploy/helm/demo-api
 ```
 
-No cluster installation was performed during Stages 5–9.
+No cluster installation was performed during Stages 5–10.
 
 ## Public values
 
@@ -56,6 +56,8 @@ No cluster installation was performed during Stages 5–9.
 | `delivery.strategy` | `canary` | Delivery intent: `canary` or `blueGreen` |
 | `delivery.profile` | `standard-production` | Approved central analysis profile; currently the only allowed value |
 | `delivery.blueGreen.scaleDownDelaySeconds` | `30` | Delay before the old active ReplicaSet scales down; minimum 30 |
+| `delivery.experiment.enabled` | `false` | Add the controlled baseline/candidate gate to Canary |
+| `delivery.experiment.profile` | `standard-comparison` | Approved central comparative analysis profile |
 | `nameOverride` | empty | Override the chart-derived name |
 | `fullnameOverride` | empty | Override the complete release resource name |
 
@@ -113,6 +115,29 @@ the default two replicas. The single Service continues selecting eligible Pods
 by stable base labels. The manual `pause: {}` follows successful 50% analysis
 and requires an operator promotion command in a future live environment.
 
+### Optional Canary experiment
+
+Enable the Stage 10 comparison gate explicitly:
+
+```bash
+helm template demo-api deploy/helm/demo-api \
+  --set delivery.experiment.enabled=true
+```
+
+After successful 20% production analysis and before the 50% step, the controller
+creates a five-minute Experiment with one stable baseline replica and one canary
+candidate replica. It also creates their temporary Services and runs the
+required central `standard-comparison` analysis with controller-resolved
+baseline and candidate pod-template hashes. These resources are dynamic; the
+chart does not render a standalone Experiment or extra Services.
+
+Stage 10 installs no router or load generator. Both temporary Services require
+deliberate, approximately equal synthetic requests for useful comparative
+evidence; no `setWeight` value directs traffic to them. The schema rejects the
+experiment for Blue-Green and rejects application-defined profiles, duration,
+replicas, thresholds, or templates. See the
+[Rollout Experiment contract](../../../docs/progressive-delivery/rollout-experiments.md).
+
 ### Blue-Green strategy
 
 Render the alternative strategy without contacting Kubernetes:
@@ -155,7 +180,8 @@ make demo-api-chart-check
 
 The values schema protects important public inputs. The validation suite checks
 default, healthy, broken, slow, tag, and digest rendering; representative schema
-failures; exact Canary and Blue-Green strategies; Service names/selectors;
+failures; exact default and experiment-enabled Canary plus Blue-Green
+strategies; Service names/selectors;
 pre/post-promotion analysis and arguments; manual-promotion semantics; and
 future-stage boundaries. Semantic inspection
 requires Python 3 with PyYAML in addition to Helm.
@@ -164,6 +190,7 @@ This initial workload intentionally has no probes, resources, security contexts,
 autoscaling, disruption policy, network policy, ingress, hooks, or CRDs. Runtime
 hardening belongs to Stage 19. The central Prometheus endpoint and target labels
 are unfulfilled runtime dependencies; the chart contains no analysis policy,
-traffic router, Experiment, or rollback window. See the
-[automated-analysis contract](../../../docs/progressive-delivery/automated-analysis.md)
-and [Blue-Green contract](../../../docs/progressive-delivery/blue-green-delivery.md).
+traffic router, static Experiment resource, or rollback window. See the
+[automated-analysis contract](../../../docs/progressive-delivery/automated-analysis.md),
+the [Blue-Green contract](../../../docs/progressive-delivery/blue-green-delivery.md),
+and the [Rollout Experiment contract](../../../docs/progressive-delivery/rollout-experiments.md).

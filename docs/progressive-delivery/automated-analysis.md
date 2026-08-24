@@ -117,6 +117,13 @@ the same central analysis policy can continue selecting the candidate hash.
 Stage 9 also reuses this exact policy for Blue-Green pre- and post-promotion
 analysis. See the [Blue-Green delivery contract](blue-green-delivery.md).
 
+Stage 10 adds the separate central `standard-comparison` policy for optional
+Canary Experiments. `standard-production` asks whether the candidate is
+objectively healthy; `standard-comparison` asks whether it is materially worse
+than an experiment baseline. Both are platform-owned, and the comparison never
+replaces the existing absolute-health gates. See the
+[Experiment contract](rollout-experiments.md).
+
 ## Future runtime demonstrations
 
 After Stage 13 supplies Prometheus and a cluster is available, a candidate with

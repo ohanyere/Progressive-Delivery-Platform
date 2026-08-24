@@ -103,6 +103,8 @@ The [automated-analysis contract](../../docs/progressive-delivery/automated-anal
 defines how the central platform policy will evaluate candidate request signals.
 The [Blue-Green contract](../../docs/progressive-delivery/blue-green-delivery.md)
 documents preview verification, promotion, restoration, and capacity tradeoffs.
+The [Rollout Experiment contract](../../docs/progressive-delivery/rollout-experiments.md)
+documents the optional controlled baseline/candidate gate and its traffic needs.
 
 ### Release examples
 

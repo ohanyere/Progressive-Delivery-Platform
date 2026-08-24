@@ -145,9 +145,13 @@ succeeds, an operator promotes, the active Service switches to the candidate,
 post-analysis fails or errors, the Rollout aborts, and the active Service returns
 to the previous stable ReplicaSet.
 
+Stage 10 Rollout Experiment steps are intentionally Canary-only. Blue-Green
+continues to use its existing pre- and post-promotion analysis lifecycle, and
+the values schema rejects enabling an experiment with `strategy: blueGreen`.
+
 ## Boundaries and pending evidence
 
-There is no Experiment, Istio, traffic routing, Prometheus installation,
+There is no Blue-Green Experiment, Istio, traffic routing, Prometheus installation,
 ServiceMonitor, notification, GitOps resource, HPA, PDB, NetworkPolicy, or
 rollback window. Structural tests prove both strategies, exact resource counts,
 selectors, central analysis references, manual promotion, and stage boundaries.

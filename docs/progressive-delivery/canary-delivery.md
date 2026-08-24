@@ -81,6 +81,7 @@ unvalidated.
 ```text
 5 -> pause 2m -> analysis
 20 -> pause 5m -> analysis
+OPTIONAL Experiment -> baseline/candidate comparative analysis
 50 -> pause 5m -> analysis -> MANUAL PROMOTION GATE
 75 -> pause 5m -> analysis
 100
@@ -91,6 +92,11 @@ analysis continues, failed analysis causes the controller to abort, and an
 inconclusive result stops progression for investigation. The manual gate now
 occurs after automated checks succeed at 50%. See the complete
 [automated-analysis contract](automated-analysis.md).
+
+The Experiment line appears only when `delivery.experiment.enabled: true`. It is
+an additional gate after successful 20% analysis, not part of every Canary and
+not a replacement for `standard-production`. See
+[Rollout experiments](rollout-experiments.md).
 
 ## Initial deployment behavior
 
