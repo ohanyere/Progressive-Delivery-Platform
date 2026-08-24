@@ -23,7 +23,11 @@ crds_file="${temporary_dir}/crds.yaml"
 application_render="${temporary_dir}/demo-api.yaml"
 chart_url="https://github.com/prometheus-community/helm-charts/releases/download/kube-prometheus-stack-${KUBE_PROMETHEUS_STACK_VERSION}/kube-prometheus-stack-${KUBE_PROMETHEUS_STACK_VERSION}.tgz"
 
-curl --fail --location --silent --show-error --retry 3 "${chart_url}" --output "${chart_file}"
+if [[ -n "${OBSERVABILITY_CHART_FILE:-}" ]]; then
+  cp "${OBSERVABILITY_CHART_FILE}" "${chart_file}"
+else
+  curl --fail --location --silent --show-error --retry 3 "${chart_url}" --output "${chart_file}"
+fi
 chart_metadata="$(helm show chart "${chart_file}")"
 grep -Fxq "version: ${KUBE_PROMETHEUS_STACK_VERSION}" <<<"${chart_metadata}"
 grep -Fxq "appVersion: ${PROMETHEUS_OPERATOR_VERSION}" <<<"${chart_metadata}"
