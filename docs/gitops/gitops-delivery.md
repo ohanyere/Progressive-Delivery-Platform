@@ -151,3 +151,8 @@ prerequisites, no image automation, no secrets, no multi-cluster inventory, and
 no deployment from CI. Repository access, initial sync, pruning, self-healing,
 health propagation, dynamic-field coexistence, and Rollout behavior remain
 pending live validation.
+
+Stage 13 adds the application-owned `PodMonitor` to each environment render and
+the AppProject namespaced allowlist. The project does not allow Prometheus,
+Alertmanager, PrometheusRule, or CRDs; these remain centrally owned under
+`platform/observability`, outside the Demo API Application lifecycle.

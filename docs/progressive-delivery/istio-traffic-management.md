@@ -126,3 +126,8 @@ initial weight invariants, pinned Rollout and VirtualService schemas, provider
 RBAC, and Blue-Green isolation. Installation, sidecar injection, selector and
 route mutation, proxy convergence, exact live 5/20/50/75 percentages, failure
 behavior, and weighted Experiment traffic remain pending.
+
+Stage 13 does not change this routing model. Istio/Envoy routes requests,
+Prometheus observes workload behavior through PodMonitor, and Argo Rollouts uses
+those observations when deciding progression. Traffic control and collection
+remain separate control planes.

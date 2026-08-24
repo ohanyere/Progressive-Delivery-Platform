@@ -49,8 +49,8 @@ label values. Current request metrics deliberately exclude these dimensions:
 This is a production constraint, not merely a current implementation detail.
 Future dynamic routes must map to their fixed route template before observation.
 
-Kubernetes workload identity belongs to future Prometheus target discovery, not
-application labels. Stage 13 must enrich scraped series with the bounded labels
+Kubernetes workload identity belongs to Prometheus target discovery, not
+application labels. The Stage 13 PodMonitor enriches scraped series with
 `namespace`, `app`, and `rollouts_pod_template_hash`. Together they let analysis
 select one application in one namespace and its latest candidate ReplicaSet.
 They must not be added to the Go metric vectors, and unbounded Pod names remain

@@ -2,8 +2,9 @@
 
 Stage 8 connects the Stage 2 application metrics contract to the Stage 7 canary
 sequence. It defines the first closed-loop delivery policy, but only its static
-contract is implemented: no Prometheus server or Kubernetes controller is
-running, and no AnalysisRun result has been observed.
+contract is implemented. Stage 13 now supplies a statically validated Prometheus
+platform, PodMonitor, target-label enrichment, and stable endpoint. No Kubernetes
+runtime is available to prove scraping or execute an AnalysisRun.
 
 ## Central policy ownership
 
@@ -65,8 +66,9 @@ Every analysis invocation passes only:
 Prometheus discovery must enrich scraped series with the bounded target labels
 `namespace`, `app`, and `rollouts_pod_template_hash`. Application
 instrumentation does not add Kubernetes namespace, Pod, or ReplicaSet identity
-to every request series. Stage 13 must implement this enrichment and provide the
-stable endpoint `http://prometheus.monitoring.svc.cluster.local:9090`.
+to every request series. Stage 13 implements this enrichment through scrape
+discovery and supplies the stable endpoint
+`http://prometheus.monitoring.svc.cluster.local:9090`.
 
 ## Standard production policy
 

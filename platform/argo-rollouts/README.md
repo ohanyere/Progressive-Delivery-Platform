@@ -70,8 +70,8 @@ reconciliation evidence. None of those actions occurred in Stage 6.
 Stage 8 adds the shared policy and application reference, not a running
 observability stack. Controller execution, AnalysisRun creation, Prometheus
 queries, automatic abort, manual promotion, and traffic distribution remain
-pending live-cluster validation. Stage 13 must provide the documented
-Prometheus endpoint and scrape-label enrichment.
+pending live-cluster validation. Stage 13 now provides the static Prometheus
+endpoint and scrape-label enrichment contracts; live execution remains pending.
 
 The dashboard is disabled because it is not required by the reconciliation
 engine and the project has a separate future portal stage. Metrics exposure and

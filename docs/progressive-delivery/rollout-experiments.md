@@ -113,7 +113,7 @@ structural tests prove both placeholders survive rendering unchanged.
 
 The platform-owned `ClusterAnalysisTemplate/standard-comparison` accepts
 `namespace`, `application-name`, `baseline-hash`, and `candidate-hash`. It uses
-the same stable Prometheus endpoint and bounded
+the same Stage 13 stable Prometheus endpoint and bounded
 `rollouts_pod_template_hash` scrape label as `standard-production`.
 
 | Gate | Required result |
@@ -146,12 +146,15 @@ performance experiments, but ordinary applications cannot change the duration,
 replica counts, thresholds, sample requirements, or traffic weights.
 
 There is no statically rendered `kind: Experiment`, DestinationRule, Gateway,
-A/B targeting, Prometheus installation, ServiceMonitor, or rollback window.
+A/B targeting or rollback window. Stage 13 supplies PodMonitor discovery (not
+ServiceMonitor): stable and canary `specRef` Pods retain the base application
+labels and distinct rollout hashes isolate baseline and candidate queries.
 The static Canary topology now includes an Istio VirtualService, while the
 controller still creates Experiment resources and their Services dynamically.
 Offline checks
 validate the experiment-enabled Rollout against the pinned v1.9.1 Rollout CRD,
 confirm the Experiment CRD is present, and validate both central analysis
-policies. PromQL parsing/execution, controller materialization, generated Service
+policies. PromQL parsing now passes with the pinned Prometheus image; query
+execution, controller materialization, generated Service
 discovery, weighted or synthetic traffic, comparison results, cleanup, and abort behavior
 remain pending their runtime dependencies.

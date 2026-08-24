@@ -151,12 +151,12 @@ the values schema rejects enabling an experiment with `strategy: blueGreen`.
 
 ## Boundaries and pending evidence
 
-There is no Blue-Green Experiment, Canary VirtualService, traffic routing,
-Prometheus installation, ServiceMonitor, notification, GitOps resource, HPA,
+There is no Blue-Green Experiment, Canary VirtualService, notification, HPA,
 PDB, NetworkPolicy, or rollback window. Structural tests prove both strategies, exact resource counts,
 selectors, central analysis references, manual promotion, and stage boundaries.
 Both Rollout variants pass the pinned Argo Rollouts v1.9.1 CRD schema offline.
 
 Controller reconciliation, preview selector mutation, preview traffic,
 AnalysisRun outcomes, manual promotion, active cutover, automatic restoration,
-and delayed scale-down remain pending a live cluster and Prometheus runtime.
+and delayed scale-down remain pending a live cluster and installed Prometheus
+runtime. Stage 13's PodMonitor statically discovers active and preview Pods.

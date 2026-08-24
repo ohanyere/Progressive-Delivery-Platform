@@ -63,6 +63,7 @@ Status terms have precise meanings:
 | Rollout experiments | IMPLEMENTED | Optional Canary baseline/candidate lifecycle and comparative policy validated offline |
 | Istio traffic management | IMPLEMENTED | Pinned control-plane contract and exact Canary routing topology validated offline |
 | GitOps and Argo CD | IMPLEMENTED | Pinned reconciliation platform and constrained three-environment desired state validated offline |
+| Prometheus and Grafana platform | IMPLEMENTED | Pinned stack, governed PodMonitor, dashboard, stable endpoint, and PromQL validated statically |
 | Remaining platform capabilities | PLANNED | Defined in the roadmap |
 | Kubernetes integrations | PLANNED | Live cluster validation is unavailable |
 
@@ -126,19 +127,20 @@ metrics contract have been exercised as both a local process and a local
 distroless container. Its Helm chart and pinned Argo Rollouts and Istio
 dependencies have been validated offline, but no CRD or controller was
 installed, no sidecar was injected, no Git repository was connected, and no
-workload or VirtualService was reconciled. No Prometheus server integration exists. Each future integration
-remains
+workload or VirtualService was reconciled. The Stage 13 Prometheus/Grafana and
+scrape-discovery contracts render and validate statically, but no server has
+been installed and no samples have been scraped. Each future integration remains
 `IMPLEMENTED` until exercised against its required environment.
 
 ## Roadmap
 
 The staged delivery plan is maintained in [docs/roadmap.md](docs/roadmap.md).
-Stages 0–12 establish the repository, local Demo API, application metrics
+Stages 0–13 establish the repository, local Demo API, application metrics
 contract, production-oriented local container, automated CI contract, and Helm
 application package using telemetry-gated Canary, Blue-Green, and optional
 controlled-comparison contracts with host-level Istio routing and constrained
-GitOps desired state.
-Hosted CI execution, Prometheus execution, and Kubernetes runtime validation
+GitOps desired state, and the central metrics platform contract.
+Hosted CI execution, live Prometheus execution, and Kubernetes runtime validation
 remain pending. Later platform capabilities remain planned.
 
 ## Development and contribution notes

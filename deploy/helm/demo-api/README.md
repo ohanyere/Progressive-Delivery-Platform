@@ -33,7 +33,7 @@ future bootstrap/troubleshooting operation only, not the normal deployment path:
 helm install demo-api deploy/helm/demo-api
 ```
 
-No cluster installation was performed during Stages 5–12.
+No cluster installation was performed during Stages 5–13.
 
 ## Public values
 
@@ -205,3 +205,9 @@ the [Blue-Green contract](../../../docs/progressive-delivery/blue-green-delivery
 and the [Rollout Experiment contract](../../../docs/progressive-delivery/rollout-experiments.md).
 The [Istio traffic contract](../../../docs/progressive-delivery/istio-traffic-management.md)
 defines exact weight semantics and the control/data-plane boundary.
+
+Stage 13 adds one platform-governed `PodMonitor` to every strategy render. It
+selects all application revisions by stable base labels, scrapes `/metrics` on
+named port `http` every 15 seconds, and maps namespace, application, and
+`rollouts-pod-template-hash` discovery metadata to the labels used by analysis.
+The chart does not create namespaces or an application-owned Prometheus server.
