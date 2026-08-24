@@ -5,6 +5,7 @@ set -euo pipefail
 readonly ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly PLATFORM_DIR="${ROOT_DIR}/platform/argo-rollouts"
 readonly APPLICATION_CHART_DIR="${ROOT_DIR}/deploy/helm/demo-api"
+readonly ANALYSIS_POLICY_FILE="${PLATFORM_DIR}/analysis/standard-production.yaml"
 readonly VERSION_FILE="${PLATFORM_DIR}/version.env"
 readonly CHART_REPOSITORY="https://argoproj.github.io/argo-helm"
 
@@ -58,9 +59,11 @@ if ! python3 -c 'import jsonschema, yaml' >/dev/null 2>&1; then
   exit 1
 fi
 
+"${ROOT_DIR}/scripts/validation/validate-analysis-policy.sh"
+
 application_manifest="${temporary_dir}/application.yaml"
 helm template demo-api "${APPLICATION_CHART_DIR}" >"${application_manifest}"
-python3 - "${rendered_manifest}" "${application_manifest}" <<'PY'
+python3 - "${rendered_manifest}" "${application_manifest}" "${ANALYSIS_POLICY_FILE}" <<'PY'
 import sys
 
 import jsonschema
@@ -70,21 +73,24 @@ with open(sys.argv[1], encoding="utf-8") as stream:
     controller_resources = [document for document in yaml.safe_load_all(stream) if document]
 with open(sys.argv[2], encoding="utf-8") as stream:
     application_resources = [document for document in yaml.safe_load_all(stream) if document]
+with open(sys.argv[3], encoding="utf-8") as stream:
+    analysis_policy = yaml.safe_load(stream)
 
-rollout_crd = next(
-    resource
-    for resource in controller_resources
-    if resource.get("kind") == "CustomResourceDefinition"
-    and resource["metadata"]["name"] == "rollouts.argoproj.io"
-)
-version = next(
-    version
-    for version in rollout_crd["spec"]["versions"]
-    if version["name"] == "v1alpha1"
-)
-schema = version["schema"]["openAPIV3Schema"]
+def crd_schema(name):
+    crd = next(
+        resource
+        for resource in controller_resources
+        if resource.get("kind") == "CustomResourceDefinition"
+        and resource["metadata"]["name"] == name
+    )
+    version = next(version for version in crd["spec"]["versions"] if version["name"] == "v1alpha1")
+    return version["schema"]["openAPIV3Schema"]
+
 rollout = next(resource for resource in application_resources if resource.get("kind") == "Rollout")
-jsonschema.Draft7Validator(schema).validate(rollout)
+jsonschema.Draft7Validator(crd_schema("rollouts.argoproj.io")).validate(rollout)
+jsonschema.Draft7Validator(
+    crd_schema("clusteranalysistemplates.argoproj.io")
+).validate(analysis_policy)
 PY
 
 assert_contains() {
@@ -119,5 +125,5 @@ if grep -Fq 'app.kubernetes.io/component: rollouts-metrics' "${rendered_manifest
 fi
 
 echo "Verified Argo Rollouts chart ${actual_chart_version} with appVersion ${actual_app_version}."
-echo "Verified the rendered application Rollout against the pinned CRD schema."
+echo "Verified the Rollout and ClusterAnalysisTemplate against pinned CRD schemas."
 echo "Argo Rollouts controller rendering validation passed."

@@ -87,8 +87,8 @@ jobs:
       - name: Validate application chart
         run: make demo-api-chart-check
 
-  argo-rollouts-foundation:
-    name: Argo Rollouts foundation
+  argo-rollouts-platform:
+    name: Argo Rollouts platform
     needs: repository-validation
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -101,5 +101,8 @@ jobs:
         with:
           version: v3.20.1
 
-      - name: Validate controller dependency
+      - name: Validate shared analysis policy
+        run: make argo-rollouts-analysis-check
+
+      - name: Validate controller and CRD contracts
         run: make argo-rollouts-controller-check

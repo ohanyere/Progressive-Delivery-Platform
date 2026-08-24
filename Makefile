@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check demo-api-chart-lint demo-api-chart-render demo-api-chart-check argo-rollouts-controller-render argo-rollouts-controller-check
+.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check demo-api-chart-lint demo-api-chart-render demo-api-chart-check argo-rollouts-analysis-check argo-rollouts-controller-render argo-rollouts-controller-check
 
 DEMO_API_IMAGE ?= progressive-demo-api:local
 IMAGE_REVISION ?= $(shell git rev-parse --verify HEAD 2>/dev/null || printf unknown)
@@ -29,6 +29,7 @@ ci-local: ## Run locally supported CI gates (excludes the hosted race gate)
 	@git diff --check
 	@./scripts/validation/validate-demo-api.sh
 	@$(MAKE) demo-api-chart-check
+	@$(MAKE) argo-rollouts-analysis-check
 	@$(MAKE) demo-api-container-check
 
 format: demo-api-format ## Format implemented source code
@@ -78,6 +79,9 @@ demo-api-chart-render: ## Render the Demo API Helm chart with default values
 
 demo-api-chart-check: ## Validate the Demo API chart and rendered contract
 	@./scripts/validation/validate-demo-chart.sh
+
+argo-rollouts-analysis-check: ## Validate the shared automated-analysis policy
+	@./scripts/validation/validate-analysis-policy.sh
 
 argo-rollouts-controller-render: ## Render the pinned Argo Rollouts controller chart
 	@./scripts/validation/validate-argo-rollouts-controller.sh --render

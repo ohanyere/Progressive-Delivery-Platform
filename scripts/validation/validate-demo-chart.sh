@@ -5,8 +5,6 @@ set -euo pipefail
 readonly ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 readonly CHART_DIR="${ROOT_DIR}/deploy/helm/demo-api"
 readonly TEST_DIGEST="sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef"
-readonly DEFAULT_STEPS='[{"setWeight":5},{"pause":{"duration":"2m"}},{"setWeight":20},{"pause":{"duration":"5m"}},{"setWeight":50},{"pause":{}},{"setWeight":75},{"pause":{"duration":"5m"}},{"setWeight":100}]'
-readonly CUSTOM_STEPS='[{"setWeight":10},{"pause":{"duration":"30s"}},{"setWeight":50},{"pause":{}},{"setWeight":100}]'
 
 temporary_dir="$(mktemp -d)"
 trap 'rm -rf "${temporary_dir}"' EXIT INT TERM
@@ -43,10 +41,7 @@ assert_rejected() {
 
 assert_rollout_structure() {
   local manifest="$1"
-  local expected_steps="$2"
-  local manual_pause_index="$3"
-  python3 - "${manifest}" "${expected_steps}" "${manual_pause_index}" <<'PY'
-import json
+  python3 - "${manifest}" <<'PY'
 import sys
 
 import yaml
@@ -54,7 +49,6 @@ import yaml
 with open(sys.argv[1], encoding="utf-8") as stream:
     resources = [document for document in yaml.safe_load_all(stream) if document]
 
-expected_steps = json.loads(sys.argv[2])
 assert sorted(resource["kind"] for resource in resources) == ["Rollout", "Service"]
 
 rollout = next(resource for resource in resources if resource["kind"] == "Rollout")
@@ -69,10 +63,52 @@ assert all(pod_labels[key] == value for key, value in selector.items())
 strategy = rollout["spec"]["strategy"]
 assert set(strategy) == {"canary"}
 canary = strategy["canary"]
+
+analysis = {
+    "analysis": {
+        "templates": [
+            {"templateName": "standard-production", "clusterScope": True}
+        ],
+        "args": [
+            {
+                "name": "namespace",
+                "valueFrom": {"fieldRef": {"fieldPath": "metadata.namespace"}},
+            },
+            {
+                "name": "application-name",
+                "valueFrom": {
+                    "fieldRef": {
+                        "fieldPath": "metadata.labels['app.kubernetes.io/name']"
+                    }
+                },
+            },
+            {
+                "name": "canary-hash",
+                "valueFrom": {"podTemplateHashValue": "Latest"},
+            },
+        ],
+    }
+}
+expected_steps = [
+    {"setWeight": 5},
+    {"pause": {"duration": "2m"}},
+    analysis,
+    {"setWeight": 20},
+    {"pause": {"duration": "5m"}},
+    analysis,
+    {"setWeight": 50},
+    {"pause": {"duration": "5m"}},
+    analysis,
+    {"pause": {}},
+    {"setWeight": 75},
+    {"pause": {"duration": "5m"}},
+    analysis,
+    {"setWeight": 100},
+]
 assert canary["steps"] == expected_steps
+assert "analysis" not in canary, "background analysis is forbidden"
 
 forbidden_keys = {
-    "analysis",
     "trafficRouting",
     "stableService",
     "canaryService",
@@ -90,7 +126,7 @@ def assert_boundary(value):
             assert_boundary(nested)
 
 assert_boundary(rollout)
-assert canary["steps"][int(sys.argv[3])] == {"pause": {}}
+assert canary["steps"][9] == {"pause": {}}
 PY
 }
 
@@ -117,7 +153,6 @@ broken_manifest="${temporary_dir}/broken.yaml"
 slow_manifest="${temporary_dir}/slow.yaml"
 tagged_manifest="${temporary_dir}/tagged.yaml"
 digest_manifest="${temporary_dir}/digest.yaml"
-custom_manifest="${temporary_dir}/custom.yaml"
 
 helm template demo-api "${CHART_DIR}" >"${default_manifest}"
 helm template healthy "${CHART_DIR}" \
@@ -142,15 +177,11 @@ helm template digest "${CHART_DIR}" \
   --set image.repository=registry.example.com/team/demo-api \
   --set image.tag=ignored \
   --set-string "image.digest=${TEST_DIGEST}" >"${digest_manifest}"
-helm template custom "${CHART_DIR}" \
-  --set-json "rollout.canary.steps=${CUSTOM_STEPS}" >"${custom_manifest}"
-
 for manifest in \
   "${default_manifest}" "${healthy_manifest}" "${broken_manifest}" \
   "${slow_manifest}" "${tagged_manifest}" "${digest_manifest}"; do
-  assert_rollout_structure "${manifest}" "${DEFAULT_STEPS}" 5
+  assert_rollout_structure "${manifest}"
 done
-assert_rollout_structure "${custom_manifest}" "${CUSTOM_STEPS}" 3
 
 assert_contains "${default_manifest}" 'maxSurge: "25%"'
 assert_contains "${default_manifest}" 'maxUnavailable: 0'
@@ -181,10 +212,7 @@ assert_rejected digest --set-string image.digest=sha256:not-a-digest
 assert_rejected revision-history --set rollout.revisionHistoryLimit=0
 assert_rejected progress-deadline --set rollout.progressDeadlineSeconds=0
 assert_rejected max-surge --set-string rollout.maxSurge=101%
-assert_rejected canary-weight-high --set-json 'rollout.canary.steps=[{"setWeight":101}]'
-assert_rejected canary-weight-negative --set-json 'rollout.canary.steps=[{"setWeight":-1}]'
-assert_rejected canary-weight-type --set-json 'rollout.canary.steps=[{"setWeight":"fifty"}]'
-assert_rejected canary-step-shape --set-json 'rollout.canary.steps=[{"setWeight":10,"pause":{}}]'
-assert_rejected canary-duration --set-json 'rollout.canary.steps=[{"pause":{"duration":"not-a-duration"}}]'
+assert_rejected canary-profile --set rollout.canary.profile=unapproved
+assert_rejected legacy-raw-steps --set-json 'rollout.canary.steps=[{"setWeight":100}]'
 
 echo "Demo API Helm chart validation passed."
