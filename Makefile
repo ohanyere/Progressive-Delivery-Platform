@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help status validate format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check
+.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check
 
 DEMO_API_IMAGE ?= progressive-demo-api:local
 IMAGE_REVISION ?= $(shell git rev-parse --verify HEAD 2>/dev/null || printf unknown)
@@ -13,12 +13,19 @@ status: ## Show repository and implementation status
 	@echo "Demo API: IMPLEMENTED (local validation available)"
 	@echo "Application metrics contract: IMPLEMENTED (local validation available)"
 	@echo "Container build and local runtime: VALIDATED (local Docker runtime)"
+	@echo "CI quality gates: IMPLEMENTED (hosted CI validation pending)"
 	@echo "Remaining platform capabilities: PLANNED"
 	@echo "Cluster integrations: PLANNED (not runtime validated)"
 	@git status --short --branch
 
 validate: ## Run cluster-independent repository validation
 	@./scripts/validation/validate-repository.sh
+
+ci-local: ## Run locally supported CI gates (excludes the hosted race gate)
+	@$(MAKE) validate
+	@git diff --check
+	@./scripts/validation/validate-demo-api.sh
+	@$(MAKE) demo-api-container-check
 
 format: demo-api-format ## Format implemented source code
 
@@ -42,13 +49,8 @@ demo-api-test: ## Run Demo API unit tests
 demo-api-vet: ## Run Go static analysis for the Demo API
 	@cd apps/demo-api && go vet ./...
 
-demo-api-check: demo-api-test demo-api-vet ## Run all Demo API checks
-	@unformatted="$$(cd apps/demo-api && gofmt -l $$(find . -type f -name '*.go'))"; \
-	if [ -n "$$unformatted" ]; then \
-		echo "Demo API files require gofmt:" >&2; \
-		echo "$$unformatted" >&2; \
-		exit 1; \
-	fi
+demo-api-check: ## Run formatting, module, test, and vet checks
+	@./scripts/validation/validate-demo-api.sh
 
 demo-api-image-build: ## Build the local Demo API container image
 	@docker build --build-arg IMAGE_REVISION=$(IMAGE_REVISION) --tag $(DEMO_API_IMAGE) apps/demo-api
