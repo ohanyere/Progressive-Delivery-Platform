@@ -116,7 +116,8 @@
       "required": [
         "strategy",
         "profile",
-        "blueGreen"
+        "blueGreen",
+        "experiment"
       ],
       "properties": {
         "strategy": {
@@ -142,6 +143,25 @@
             "scaleDownDelaySeconds": {
               "type": "integer",
               "minimum": 30
+            }
+          }
+        },
+        "experiment": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "enabled",
+            "profile"
+          ],
+          "properties": {
+            "enabled": {
+              "type": "boolean"
+            },
+            "profile": {
+              "type": "string",
+              "enum": [
+                "standard-comparison"
+              ]
             }
           }
         }
@@ -184,6 +204,45 @@
       "pattern": "^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
     }
   },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "delivery": {
+            "properties": {
+              "experiment": {
+                "properties": {
+                  "enabled": {
+                    "const": true
+                  }
+                },
+                "required": [
+                  "enabled"
+                ]
+              }
+            },
+            "required": [
+              "experiment"
+            ]
+          }
+        },
+        "required": [
+          "delivery"
+        ]
+      },
+      "then": {
+        "properties": {
+          "delivery": {
+            "properties": {
+              "strategy": {
+                "const": "canary"
+              }
+            }
+          }
+        }
+      }
+    }
+  ],
   "definitions": {
     "intOrPercent": {
       "oneOf": [

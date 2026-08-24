@@ -23,6 +23,9 @@ delivery:
   profile: standard-production
   blueGreen:
     scaleDownDelaySeconds: 30
+  experiment:
+    enabled: false
+    profile: standard-comparison
 
 rollout:
   revisionHistoryLimit: 5

@@ -53,6 +53,37 @@ spec:
             duration: 5m
         - analysis:
             {{- include "progressive-demo-api.analysis" . | nindent 12 }}
+        {{- if .Values.delivery.experiment.enabled }}
+        - experiment:
+            duration: 5m
+            templates:
+              - name: baseline
+                specRef: stable
+                replicas: 1
+                service: {}
+              - name: candidate
+                specRef: canary
+                replicas: 1
+                service: {}
+            analyses:
+              - name: standard-comparison
+                templateName: {{ .Values.delivery.experiment.profile }}
+                clusterScope: true
+                requiredForCompletion: true
+                args:
+                  - name: namespace
+                    valueFrom:
+                      fieldRef:
+                        fieldPath: metadata.namespace
+                  - name: application-name
+                    valueFrom:
+                      fieldRef:
+                        fieldPath: metadata.labels['app.kubernetes.io/name']
+                  - name: baseline-hash
+                    value: {{ printf "{{templates.baseline.podTemplateHash}}" | quote }}
+                  - name: candidate-hash
+                    value: {{ printf "{{templates.candidate.podTemplateHash}}" | quote }}
+        {{- end }}
         - setWeight: 50
         - pause:
             duration: 5m
