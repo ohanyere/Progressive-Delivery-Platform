@@ -41,3 +41,5 @@ spec:
     canary:
       maxSurge: {{ .Values.rollout.maxSurge | toJson }}
       maxUnavailable: {{ .Values.rollout.maxUnavailable | toJson }}
+      steps:
+        {{- toYaml .Values.rollout.canary.steps | nindent 8 }}
