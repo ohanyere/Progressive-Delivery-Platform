@@ -1,0 +1,6 @@
+apiVersion: v2
+name: progressive-demo-api
+description: Kubernetes application package for the Progressive Delivery Demo API
+type: application
+version: 0.1.0
+appVersion: "dev"

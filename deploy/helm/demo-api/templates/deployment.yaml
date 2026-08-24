@@ -1,0 +1,37 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "progressive-demo-api.fullname" . }}
+  labels:
+    {{- include "progressive-demo-api.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "progressive-demo-api.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "progressive-demo-api.labels" . | nindent 8 }}
+    spec:
+      containers:
+        - name: {{ include "progressive-demo-api.name" . }}
+          image: {{ include "progressive-demo-api.image" . | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: {{ .Values.application.port }}
+              protocol: TCP
+          env:
+            - name: PORT
+              value: {{ .Values.application.port | quote }}
+            - name: APP_NAME
+              value: {{ .Values.application.name | quote }}
+            - name: APP_VERSION
+              value: {{ .Values.application.version | quote }}
+            - name: RELEASE_ID
+              value: {{ .Values.application.releaseId | quote }}
+            - name: ERROR_RATE
+              value: {{ .Values.application.errorRate | quote }}
+            - name: LATENCY_MS
+              value: {{ .Values.application.latencyMs | quote }}
