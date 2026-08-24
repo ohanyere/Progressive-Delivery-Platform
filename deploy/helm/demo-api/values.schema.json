@@ -6,7 +6,8 @@
     "replicaCount",
     "image",
     "service",
-    "application"
+    "application",
+    "rollout"
   ],
   "properties": {
     "replicaCount": {
@@ -108,6 +109,32 @@
         }
       }
     },
+    "rollout": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "revisionHistoryLimit",
+        "progressDeadlineSeconds",
+        "maxSurge",
+        "maxUnavailable"
+      ],
+      "properties": {
+        "revisionHistoryLimit": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "progressDeadlineSeconds": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxSurge": {
+          "$ref": "#/definitions/intOrPercent"
+        },
+        "maxUnavailable": {
+          "$ref": "#/definitions/intOrPercent"
+        }
+      }
+    },
     "nameOverride": {
       "type": "string",
       "maxLength": 63,
@@ -117,6 +144,20 @@
       "type": "string",
       "maxLength": 63,
       "pattern": "^$|^[a-z0-9]([-a-z0-9]*[a-z0-9])?$"
+    }
+  },
+  "definitions": {
+    "intOrPercent": {
+      "oneOf": [
+        {
+          "type": "integer",
+          "minimum": 0
+        },
+        {
+          "type": "string",
+          "pattern": "^(100|[0-9]{1,2})%$"
+        }
+      ]
     }
   }
 }

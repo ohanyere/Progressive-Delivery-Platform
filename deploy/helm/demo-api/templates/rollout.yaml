@@ -1,11 +1,13 @@
-apiVersion: apps/v1
-kind: Deployment
+apiVersion: argoproj.io/v1alpha1
+kind: Rollout
 metadata:
   name: {{ include "progressive-demo-api.fullname" . }}
   labels:
     {{- include "progressive-demo-api.labels" . | nindent 4 }}
 spec:
   replicas: {{ .Values.replicaCount }}
+  revisionHistoryLimit: {{ .Values.rollout.revisionHistoryLimit }}
+  progressDeadlineSeconds: {{ .Values.rollout.progressDeadlineSeconds }}
   selector:
     matchLabels:
       {{- include "progressive-demo-api.selectorLabels" . | nindent 6 }}
@@ -35,3 +37,7 @@ spec:
               value: {{ .Values.application.errorRate | quote }}
             - name: LATENCY_MS
               value: {{ .Values.application.latencyMs | quote }}
+  strategy:
+    canary:
+      maxSurge: {{ .Values.rollout.maxSurge | toJson }}
+      maxUnavailable: {{ .Values.rollout.maxUnavailable | toJson }}
