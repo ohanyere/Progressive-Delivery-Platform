@@ -7,16 +7,16 @@ it neither publishes an artifact nor deploys anything.
 ## Workflow contract
 
 `.github/workflows/ci.yml` runs for pull requests, pushes to `main`, and manual
-`workflow_dispatch` requests. It has six jobs:
+`workflow_dispatch` requests. It has seven jobs:
 
 ```text
 Commit / Pull Request
         |
         v
 Repository Validation
-        |--------------------|--------------------|--------------------|
-        v                    v                    v                    v
-Demo API Quality      Helm Chart Validation  Rollouts Foundation   Istio Platform
+        |---------------|---------------|---------------|---------------|
+        v               v               v               v               v
+Demo API Quality  Helm Validation  Rollouts Platform  Istio Platform  Argo CD/GitOps
         |-- formatting                |-- lint and schema
         |-- module verification       |-- representative renders
         |-- tests                     |-- tag and digest images
@@ -100,6 +100,17 @@ checks the required networking CRDs and control-plane boundary, and validates
 the application VirtualService against the pinned `networking.istio.io/v1`
 schema. It uses no credentials and never contacts Kubernetes.
 
+### Argo CD and GitOps platform
+
+The Stage 12 job validates the local AppProject, focused ApplicationSet,
+environment values/renders, automated sync policy, source/destination boundaries,
+and narrow Rollout-owned field exclusions. It then fetches official Argo CD
+chart `10.4.0`, verifies appVersion `v3.5.1`, renders the minimal control plane,
+checks its CRDs/exposure boundary, and validates Project, ApplicationSet, and
+generated Application objects against the pinned schemas. The placeholder
+repository is deliberately unreachable. No credentials, cluster access, sync,
+or repository write occurs.
+
 ## Workflow controls
 
 - Global permissions are limited to `contents: read`; no secrets are required.
@@ -123,9 +134,9 @@ run formatters in write mode, edit module files, generate source, push commits,
 publish releases, authenticate to a registry, or use deployment credentials.
 A failure must be fixed in a new source commit and checked again.
 
-The Stage 5 extension validates Helm packaging, but CI still excludes image or
-chart publishing, vulnerability scanning, SBOMs, signing, provenance, cluster
-access, GitOps, and deployment. Those remain separately staged roadmap work.
+CI still excludes image or chart publishing, vulnerability scanning, SBOMs,
+signing, provenance, cluster access, repository mutation, Argo CD sync, and
+deployment. Those remain separately staged roadmap work.
 
 ## Local and hosted evidence
 
@@ -136,14 +147,15 @@ make ci-local
 ```
 
 This performs repository validation, whitespace checks, formatting, module
-verification, ordinary tests, vet, Helm chart validation, and the complete
-Docker runtime suite. Helm is an explicit local prerequisite from Stage 5
+verification, ordinary tests, vet, Helm chart and GitOps environment validation,
+and the complete Docker runtime suite. Helm is an explicit local prerequisite from Stage 5
 onward. The aggregate explicitly excludes the race detector because this
 workstation lacks the local CGO/GCC prerequisites.
 
-The networked controller and Istio dependency checks remain explicit separate
-commands, `make argo-rollouts-controller-check` and `make
-istio-platform-check`, rather than adding hidden downloads to `ci-local`.
+The networked Rollouts, Istio, and Argo CD dependency checks remain explicit
+separate commands: `make argo-rollouts-controller-check`, `make
+istio-platform-check`, and `make argocd-platform-check`. This avoids hidden
+downloads in `ci-local`.
 
 Local parsing and command execution can validate most of the workflow contract,
 but only GitHub can validate event handling, action execution, cache behavior,

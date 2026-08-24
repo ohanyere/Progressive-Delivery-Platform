@@ -16,7 +16,7 @@ preview Services without Canary routing.
   are fully local
 - an image reference reachable by the target cluster when installing
 
-## Render or install
+## Render and reconciliation path
 
 Render without contacting a cluster:
 
@@ -25,14 +25,15 @@ helm lint deploy/helm/demo-api
 helm template demo-api deploy/helm/demo-api
 ```
 
-Install into the current Kubernetes context only when a cluster is deliberately
-in scope:
+After Stage 12 the normal application delivery path is a reviewed change under
+`gitops/environments`, followed by Argo CD reconciliation. A direct install is a
+future bootstrap/troubleshooting operation only, not the normal deployment path:
 
 ```bash
 helm install demo-api deploy/helm/demo-api
 ```
 
-No cluster installation was performed during Stages 5–11.
+No cluster installation was performed during Stages 5–12.
 
 ## Public values
 

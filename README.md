@@ -62,6 +62,7 @@ Status terms have precise meanings:
 | Blue-Green delivery | IMPLEMENTED | Selectable active/preview strategy and pre/post analysis validated offline |
 | Rollout experiments | IMPLEMENTED | Optional Canary baseline/candidate lifecycle and comparative policy validated offline |
 | Istio traffic management | IMPLEMENTED | Pinned control-plane contract and exact Canary routing topology validated offline |
+| GitOps and Argo CD | IMPLEMENTED | Pinned reconciliation platform and constrained three-environment desired state validated offline |
 | Remaining platform capabilities | PLANNED | Defined in the roadmap |
 | Kubernetes integrations | PLANNED | Live cluster validation is unavailable |
 
@@ -112,7 +113,8 @@ convention alone.
 
 ## GitOps philosophy
 
-Git records reviewed desired-state changes and Argo CD will reconcile them.
+Git records reviewed desired-state changes and Argo CD is configured to
+reconcile them once its runtime dependencies exist.
 CI will build and verify artifacts but will not directly deploy production
 workloads. Emergency procedures must preserve an auditable path back to the
 declared desired state.
@@ -123,18 +125,19 @@ No live Kubernetes cluster validation has been performed. The Demo API and its
 metrics contract have been exercised as both a local process and a local
 distroless container. Its Helm chart and pinned Argo Rollouts and Istio
 dependencies have been validated offline, but no CRD or controller was
-installed, no sidecar was injected, and no workload or VirtualService was
-reconciled. No Prometheus server integration exists. Each future integration
+installed, no sidecar was injected, no Git repository was connected, and no
+workload or VirtualService was reconciled. No Prometheus server integration exists. Each future integration
 remains
 `IMPLEMENTED` until exercised against its required environment.
 
 ## Roadmap
 
 The staged delivery plan is maintained in [docs/roadmap.md](docs/roadmap.md).
-Stages 0–11 establish the repository, local Demo API, application metrics
+Stages 0–12 establish the repository, local Demo API, application metrics
 contract, production-oriented local container, automated CI contract, and Helm
 application package using telemetry-gated Canary, Blue-Green, and optional
-controlled-comparison contracts with host-level Istio routing.
+controlled-comparison contracts with host-level Istio routing and constrained
+GitOps desired state.
 Hosted CI execution, Prometheus execution, and Kubernetes runtime validation
 remain pending. Later platform capabilities remain planned.
 

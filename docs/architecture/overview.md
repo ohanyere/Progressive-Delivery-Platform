@@ -36,9 +36,9 @@ Analysis
 ```
 
 This is the target platform architecture. The Demo API exposes a local
-Prometheus application metrics contract and now has an offline-rendered Argo
-Rollouts workload/controller contract. None of the pictured components has been
-installed, integrated, or validated against Kubernetes.
+Prometheus application metrics contract and now has offline-rendered Argo CD,
+Argo Rollouts, and Istio platform/workload contracts. None of those controllers
+has been installed, integrated, or validated against Kubernetes.
 
 ## Feature-delivery flow
 
@@ -69,9 +69,10 @@ changes; it does not directly deploy production workloads.
 
 ### GitOps and continuous delivery
 
-Git holds reviewed desired state. Argo CD will detect drift and reconcile that
-state into Kubernetes. Environment promotion and emergency changes must remain
-auditable.
+Git now holds the reviewed Demo API desired-state model for dev, staging, and
+production. Argo CD is configured to detect drift and reconcile that state into
+Kubernetes. Environment promotion and emergency changes must remain auditable;
+runtime reconciliation is still pending.
 
 ### Progressive delivery
 
