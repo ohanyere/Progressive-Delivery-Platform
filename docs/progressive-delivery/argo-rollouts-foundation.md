@@ -22,7 +22,8 @@ Prometheus analysis | Istio traffic routing | GitOps | Argo CD
 
 Stage 6 intentionally stopped at this boundary. Stage 7 now implements the
 step sequence described in the [canary delivery contract](canary-delivery.md),
-while routing and analysis remain absent.
+and Stage 8 adds the central [automated-analysis contract](automated-analysis.md).
+Traffic routing remains absent.
 
 ## Controller relationship
 

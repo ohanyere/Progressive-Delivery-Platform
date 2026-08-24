@@ -1,8 +1,9 @@
 # Demo API application metrics contract
 
-Stage 2 defines the metrics emitted by the Demo API for future progressive
-delivery analysis. It instruments the application only: no Prometheus server,
-scrape discovery, dashboard, alert, or rollout analysis resource exists yet.
+Stage 2 defines the metrics emitted by the Demo API. Stage 8 now consumes their
+contract in a central rollout-analysis policy, but the application still owns
+instrumentation only: no Prometheus server, scrape discovery, dashboard, or
+alert exists yet.
 
 ## Custom metrics
 
@@ -47,6 +48,13 @@ label values. Current request metrics deliberately exclude these dimensions:
 
 This is a production constraint, not merely a current implementation detail.
 Future dynamic routes must map to their fixed route template before observation.
+
+Kubernetes workload identity belongs to future Prometheus target discovery, not
+application labels. Stage 13 must enrich scraped series with the bounded labels
+`namespace`, `app`, and `rollouts_pod_template_hash`. Together they let analysis
+select one application in one namespace and its latest candidate ReplicaSet.
+They must not be added to the Go metric vectors, and unbounded Pod names remain
+excluded.
 
 ## Scrape and endpoint policy
 
@@ -170,5 +178,8 @@ sum(
 )
 ```
 
-No Argo Rollouts `AnalysisTemplate`, alert, recording rule, or scrape resource is
-created in this stage.
+Stage 8 implements these SLI queries in the central
+[`standard-production`](../../platform/argo-rollouts/analysis/standard-production.yaml)
+ClusterAnalysisTemplate with candidate target-label selectors and deliberate
+no-data handling. No alert, recording rule, scrape resource, or Prometheus
+server is created.

@@ -1,7 +1,8 @@
 # Canary delivery
 
-Stage 7 turns the Demo API Rollout into a time- and operator-driven progressive
-canary. A stable revision continues serving while a candidate is introduced in
+Stage 7 turned the Demo API Rollout into a time- and operator-driven progressive
+canary. Stage 8 preserves that foundation and inserts inline automated analysis.
+A stable revision continues serving while a candidate is introduced in
 controlled increments.
 
 ## Standard progression
@@ -60,7 +61,7 @@ so Argo Rollouts chooses the closest feasible ReplicaSet allocation. The chart
 does not inflate replica count merely to make percentages appear exact. Stage 11
 will add Istio so traffic weight can be controlled independently of Pod counts.
 
-## Observation is not analysis
+## Stage 7 observation boundary
 
 Timed pauses only wait. They do not query Prometheus, evaluate health, or abort a
 bad release. The application already exposes request, latency, simulated-failure,
@@ -71,7 +72,25 @@ Stage 7: setWeight -> wait -> continue or human decision
 Stage 8: setWeight -> collect telemetry -> pass/continue or fail/abort
 ```
 
-Automated analysis, conditions, and metric-triggered abort belong to Stage 8.
+That text describes the historical Stage 7 boundary. Stage 8 now implements the
+static automated-analysis contract described below; runtime execution remains
+unvalidated.
+
+## Stage 8 progression
+
+```text
+5 -> pause 2m -> analysis
+20 -> pause 5m -> analysis
+50 -> pause 5m -> analysis -> MANUAL PROMOTION GATE
+75 -> pause 5m -> analysis
+100
+```
+
+Each analysis references the central `standard-production` profile. Successful
+analysis continues, failed analysis causes the controller to abort, and an
+inconclusive result stops progression for investigation. The manual gate now
+occurs after automated checks succeed at 50%. See the complete
+[automated-analysis contract](automated-analysis.md).
 
 ## Initial deployment behavior
 
@@ -98,17 +117,13 @@ stops progression and directs the controller to retain or restore the stable
 revision's serving role. Retry is an explicit follow-up after the underlying
 problem is understood. Runtime behavior remains unvalidated without a cluster.
 
-## Reusable configuration
+## Profile configuration
 
-The ordered step list lives under `rollout.canary.steps` in chart values rather
-than being hardcoded in the template. A release can provide another schema-valid
-sequence without changing `rollout.yaml`. Stage 7 proves a smaller custom
-10 → 30-second pause → 50 → manual gate → 100 sequence, but does not introduce a
-full delivery-profile framework.
-
-The values schema intentionally supports only `setWeight` and `pause` steps.
-Weights must be integers from 0 through 100. A pause may contain a Go-style
-duration such as `30s`, `2m`, or `1h30m`, or it may be empty for manual control.
+Stage 7 exposed a raw step array for reusable rendering. Stage 8 retires that
+escape hatch because arbitrary steps could bypass mandatory production
+analysis. Values now select `rollout.canary.profile: standard-production`, the
+only approved profile. Adding another profile later requires an explicit
+platform policy and schema change rather than an application-local override.
 
 ## Progress deadline review
 
@@ -120,11 +135,12 @@ inflate the deadline. Cluster behavior will still require runtime validation.
 ## Remaining boundaries
 
 The application still renders exactly one Rollout and one Service. It contains
-no traffic routing, stable/canary Services, analysis, blue-green strategy,
-Experiment, automatic rollback window, or notifications. Those capabilities
-remain assigned to their later roadmap stages.
+no traffic routing, stable/canary Services, application-owned analysis policy,
+blue-green strategy, Experiment, automatic rollback window, or notifications.
+Analysis is inline and references the central cluster-scoped policy.
 
-The networked controller dependency check validates the rendered Rollout against
-the OpenAPI schema embedded in the pinned `v1.9.1` Rollout CRD. This is stronger
-than template inspection but still does not reproduce Kubernetes admission,
-defaulting, controller reconciliation, or runtime behavior.
+The networked controller dependency check validates the rendered Rollout and
+central ClusterAnalysisTemplate against OpenAPI schemas embedded in the pinned
+`v1.9.1` CRDs. This is stronger than template inspection but still does not
+reproduce Kubernetes admission, defaulting, reconciliation, Prometheus queries,
+or runtime behavior.

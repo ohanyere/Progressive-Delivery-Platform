@@ -99,6 +99,8 @@ for values and rendering examples. Rendering validates packaging only and does
 not install the controller, deploy the application, or validate reconciliation.
 The [canary delivery contract](../../docs/progressive-delivery/canary-delivery.md)
 documents the current requested weights, pauses, manual gate, and limitations.
+The [automated-analysis contract](../../docs/progressive-delivery/automated-analysis.md)
+defines how the central platform policy will evaluate candidate request signals.
 
 ### Release examples
 

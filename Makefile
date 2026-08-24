@@ -17,6 +17,7 @@ status: ## Show repository and implementation status
 	@echo "Helm application packaging: IMPLEMENTED (local Helm validation)"
 	@echo "Argo Rollouts foundation: IMPLEMENTED (offline render validation)"
 	@echo "Canary delivery: IMPLEMENTED (offline structural validation)"
+	@echo "Automated analysis: IMPLEMENTED (static policy/CRD validation)"
 	@echo "Remaining platform capabilities: PLANNED"
 	@echo "Cluster integrations: PLANNED (not runtime validated)"
 	@git status --short --branch

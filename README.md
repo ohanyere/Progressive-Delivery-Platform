@@ -57,7 +57,8 @@ Status terms have precise meanings:
 | CI quality gates | IMPLEMENTED | Workflow, immutable action pins, local-equivalent checks; hosted execution pending |
 | Helm application packaging | IMPLEMENTED | Schema-protected Rollout/Service chart and passing local Helm validation |
 | Argo Rollouts foundation | IMPLEMENTED | Pinned controller/CRD and application workload contract validated offline |
-| Canary delivery | IMPLEMENTED | Configurable weight/pause sequence and manual gate validated structurally |
+| Canary delivery | IMPLEMENTED | Analyzed weight/pause sequence and manual gate validated structurally |
+| Automated analysis | IMPLEMENTED | Central telemetry policy and inline Rollout gates validated statically |
 | Remaining platform capabilities | PLANNED | Defined in the roadmap |
 | Kubernetes integrations | PLANNED | Live cluster validation is unavailable |
 
@@ -118,19 +119,19 @@ declared desired state.
 No live Kubernetes cluster validation has been performed. The Demo API and its
 metrics contract have been exercised as both a local process and a local
 distroless container. Its Helm chart and pinned Argo Rollouts controller
-dependency have been rendered offline, but no CRD or controller was installed
-and no workload was reconciled or scheduled. No Prometheus server integration
-exists. Each future integration will remain `IMPLEMENTED` until exercised
-against its required environment.
+dependency and analysis policy have been validated offline, but no CRD or
+controller was installed and no workload was reconciled or scheduled. No
+Prometheus server integration exists. Each future integration remains
+`IMPLEMENTED` until exercised against its required environment.
 
 ## Roadmap
 
 The staged delivery plan is maintained in [docs/roadmap.md](docs/roadmap.md).
-Stages 0–7 establish the repository, local Demo API, application metrics
+Stages 0–8 establish the repository, local Demo API, application metrics
 contract, production-oriented local container, automated CI contract, and Helm
-application package using a progressive Argo Rollouts canary contract. Hosted CI
-execution and Kubernetes runtime validation remain pending. Later platform
-capabilities remain planned.
+application package using a telemetry-gated Argo Rollouts canary contract.
+Hosted CI execution, Prometheus execution, and Kubernetes runtime validation
+remain pending. Later platform capabilities remain planned.
 
 ## Development and contribution notes
 
