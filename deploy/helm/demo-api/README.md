@@ -1,9 +1,9 @@
 # Progressive Delivery Demo API chart
 
 This Helm v3 application chart packages the existing Demo API container as one
-Argo Rollouts Rollout and one ordinary Kubernetes Service. Stage 6 establishes
-the workload-controller foundation; explicit progressive canary behavior begins
-in Stage 7.
+Argo Rollouts Rollout and one ordinary Kubernetes Service. Stage 7 adds an
+explicit time- and operator-driven canary sequence without automated analysis or
+service-mesh traffic routing.
 
 ## Prerequisites
 
@@ -29,7 +29,7 @@ in scope:
 helm install demo-api deploy/helm/demo-api
 ```
 
-No cluster installation was performed as part of Stage 5.
+No cluster installation was performed during Stages 5–7.
 
 ## Public values
 
@@ -52,6 +52,7 @@ No cluster installation was performed as part of Stage 5.
 | `rollout.progressDeadlineSeconds` | `600` | Deadline for rollout progress |
 | `rollout.maxSurge` | `25%` | Basic canary rolling surge bound |
 | `rollout.maxUnavailable` | `0` | Basic canary unavailability bound |
+| `rollout.canary.steps` | standard sequence | Ordered `setWeight` and `pause` steps |
 | `nameOverride` | empty | Override the chart-derived name |
 | `fullnameOverride` | empty | Override the complete release resource name |
 
@@ -91,10 +92,21 @@ The Rollout Pod template passes all six existing non-secret Demo API settings di
 environment variables. A ConfigMap or Secret would add indirection without a
 current requirement.
 
-The canary strategy has only `maxSurge` and `maxUnavailable`. It has no steps,
-stable/canary Services, traffic routing, pauses, or analysis. Without a traffic
-router, the single Service selects eligible Pods by stable base labels and
-traffic distribution follows replica availability rather than exact percentages.
+The standard sequence requests 5%, waits 2 minutes, requests 20%, waits 5
+minutes, requests 50%, waits at an indefinite manual gate, requests 75%, waits 5
+minutes, and finally requests 100%. Override the list without editing templates:
+
+```bash
+helm template demo-api deploy/helm/demo-api \
+  --set-json 'rollout.canary.steps=[{"setWeight":10},{"pause":{"duration":"30s"}},{"setWeight":50},{"pause":{}},{"setWeight":100}]'
+```
+
+Without a traffic router, Argo Rollouts approximates requested weights through
+ReplicaSet scaling. These values are not exact HTTP percentages, especially at
+the default two replicas. The single Service continues selecting eligible Pods
+by stable base labels. Timed pauses only wait; they perform no metric analysis.
+The manual `pause: {}` requires an operator promotion command in a future live
+environment.
 
 ## Validation and current limitations
 
@@ -106,11 +118,13 @@ make demo-api-chart-check
 
 The values schema protects important public inputs. The validation suite checks
 default, healthy, broken, slow, tag, and digest rendering; representative schema
-failures; Rollout strategy boundaries; stable resource kinds; and the absence
-of future-stage behavior.
+failures; exact default/custom canary sequences; manual-pause semantics; stable
+resource kinds; and the absence of future-stage behavior. Semantic inspection
+requires Python 3 with PyYAML in addition to Helm.
 
 This initial workload intentionally has no probes, resources, security contexts,
 autoscaling, disruption policy, network policy, ingress, hooks, or CRDs. Runtime
-hardening belongs to Stage 19. Stage 7 will separately design explicit canary
-progression; this chart contains no traffic-splitting, promotion, pause, or
-analysis configuration.
+hardening belongs to Stage 19. The chart contains no automated analysis,
+traffic router, extra traffic Service, blue-green strategy, or automatic
+rollback configuration. See the
+[canary delivery contract](../../../docs/progressive-delivery/canary-delivery.md).

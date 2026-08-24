@@ -19,18 +19,23 @@ No notification credentials, secrets, or traffic-router configuration exists.
 The controller and Rollout CRDs are platform dependencies shared by application
 namespaces. They must not be copied into every application chart.
 
+Application charts now own and declare their ordered canary steps. This central
+platform dependency supplies the controller that interprets those desired steps
+and reconciles ReplicaSets; it does not prescribe each application's sequence.
+
 ## Local rendering
 
 The validation command fetches the exact pinned official chart without adding a
 Helm repository, verifies chart `2.41.1` maps to appVersion `v1.9.1`, includes
-CRDs in the render, and checks important controller/RBAC invariants:
+CRDs in the render, checks important controller/RBAC invariants, and validates
+the rendered Demo API Rollout against the pinned CRD's OpenAPI schema:
 
 ```bash
 make argo-rollouts-controller-check
 make argo-rollouts-controller-render
 ```
 
-These commands require Helm and network access to
+The check requires Helm, Python 3 with PyYAML/jsonschema, and network access to
 `https://argoproj.github.io/argo-helm`. The chart is downloaded into a temporary
 directory and removed afterward; it is never vendored.
 
@@ -44,6 +49,10 @@ A future platform installation process will install this chart once per cluster
 in the pinned namespace. That operation requires Kubernetes credentials,
 appropriate cluster-wide RBAC authority, CRD admission, controller startup, and
 reconciliation evidence. None of those actions occurred in Stage 6.
+
+Stage 7 adds application canary steps only. Controller execution, timed-pause
+behavior, manual promotion, abort, and traffic distribution remain pending live
+cluster validation.
 
 The dashboard is disabled because it is not required by the reconciliation
 engine and the project has a separate future portal stage. Metrics exposure and

@@ -75,9 +75,9 @@ image exists only in that job's local Docker daemon and is never pushed.
 ### Helm chart validation
 
 After repository validation, an independent job installs the pinned Helm 3
-version and calls `make demo-api-chart-check`. It lints and renders the Stage 5
-application package, verifies its values schema and resource boundary, and does
-not contact Kubernetes or publish the chart.
+version and calls `make demo-api-chart-check`. It lints and renders the
+application package, verifies its values schema, Stage 7 canary step structure,
+and resource boundary, and does not contact Kubernetes or publish the chart.
 
 ### Argo Rollouts foundation
 

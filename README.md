@@ -56,7 +56,8 @@ Status terms have precise meanings:
 | Container build and local runtime | VALIDATED | Minimal non-root image and passing local Docker runtime suite |
 | CI quality gates | IMPLEMENTED | Workflow, immutable action pins, local-equivalent checks; hosted execution pending |
 | Helm application packaging | IMPLEMENTED | Schema-protected Rollout/Service chart and passing local Helm validation |
-| Argo Rollouts foundation | IMPLEMENTED | Pinned controller render and step-free application Rollout validated offline |
+| Argo Rollouts foundation | IMPLEMENTED | Pinned controller/CRD and application workload contract validated offline |
+| Canary delivery | IMPLEMENTED | Configurable weight/pause sequence and manual gate validated structurally |
 | Remaining platform capabilities | PLANNED | Defined in the roadmap |
 | Kubernetes integrations | PLANNED | Live cluster validation is unavailable |
 
@@ -125,10 +126,10 @@ against its required environment.
 ## Roadmap
 
 The staged delivery plan is maintained in [docs/roadmap.md](docs/roadmap.md).
-Stages 0–6 establish the repository, local Demo API, application metrics
+Stages 0–7 establish the repository, local Demo API, application metrics
 contract, production-oriented local container, automated CI contract, and Helm
-application package using the Argo Rollouts workload controller contract. Hosted
-CI execution and Kubernetes runtime validation remain pending. Later platform
+application package using a progressive Argo Rollouts canary contract. Hosted CI
+execution and Kubernetes runtime validation remain pending. Later platform
 capabilities remain planned.
 
 ## Development and contribution notes

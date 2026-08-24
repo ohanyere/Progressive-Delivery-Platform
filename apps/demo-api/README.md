@@ -97,6 +97,8 @@ Rollouts Rollout and one ordinary Service. From the repository root, run `make
 demo-api-chart-check`; see the [chart README](../../deploy/helm/demo-api/README.md)
 for values and rendering examples. Rendering validates packaging only and does
 not install the controller, deploy the application, or validate reconciliation.
+The [canary delivery contract](../../docs/progressive-delivery/canary-delivery.md)
+documents the current requested weights, pauses, manual gate, and limitations.
 
 ### Release examples
 

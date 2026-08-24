@@ -5,13 +5,14 @@ its deliverables exist and its stated evidence is recorded. Cluster-dependent
 behavior remains `IMPLEMENTED`, not `VALIDATED`, until an integration environment
 is available.
 
-Current progress: Stages 0, 1, 2, 4, 5, and 6 are `IMPLEMENTED`, and Stage 3 is
+Current progress: Stages 0, 1, 2, 4, 5, 6, and 7 are `IMPLEMENTED`, and Stage 3 is
 `VALIDATED` in the local Docker runtime. Stage 4 has local-equivalent evidence,
 but hosted GitHub Actions and its race-detector gate remain pending until a
 remote is available. Stage 5 has local Helm lint, schema, and render evidence,
 and Stage 6 has pinned controller/application rendering evidence, but the Demo
 API has not been reconciled on Kubernetes or integrated with a Prometheus
-server. Stage 7 and later remain `PLANNED`.
+server. Stage 7 has offline sequence/schema evidence only. Stage 8 and later
+remain `PLANNED`.
 
 A Stage 4 CI pass means that the source commit satisfies the current build and
 quality contract. It does not imply artifact publishing, packaging, or
@@ -26,7 +27,7 @@ deployment; those capabilities belong to later stages.
 | **4 — CI Quality Gates (`IMPLEMENTED`)** | Automate repository, formatting, module, test, vet, race, image-build, and container-runtime gates without publishing. | Local-equivalent gates pass; hosted race and Actions execution remain pending. | Nothing required. | Workflow contract and local checks pass; hosted validation awaits a remote. |
 | **5 — Helm Application Packaging (`IMPLEMENTED`)** | Package the Demo API as a schema-protected ordinary Deployment and Service with tag/digest image support. | Helm lint, template, schema-failure, representative-render, and stage-boundary checks pass. | Kubernetes API acceptance, scheduling, and workload behavior wait. | Reproducible rendering and passing local chart validation. |
 | **6 — Argo Rollouts Foundation (`IMPLEMENTED`)** | Pin the central controller/CRD dependency and replace the Demo API Deployment with a step-free basic-canary Rollout. | Pinned upstream controller and application Rollout render checks pass offline. | CRD admission, controller availability, reconciliation, and traffic behavior wait. | Controller chart metadata/CRDs and application Rollout boundaries are reproducibly validated. |
-| **7 — Canary Delivery** | Define reusable canary steps, pauses, promotion, abort, and rollback. | Validate templates and expected state transitions as fixtures. | Real traffic and controller progression wait. | Scenario tests plus recorded cluster run when available. |
+| **7 — Canary Delivery (`IMPLEMENTED`)** | Define reusable 5→20→50→75→100 canary weights, timed observation pauses, and a manual promotion gate. | Exact default/custom sequence, schema-failure, and stage-boundary checks pass offline. | Controller reconciliation, ReplicaSet scaling, pause/promotion/abort behavior, and traffic distribution wait. | Helm-rendered structural contract and operator semantics are documented and tested. |
 | **8 — Automated Analysis** | Add measurable success criteria and analysis templates. | Test queries, thresholds, missing-data rules, and fixtures. | Live metric evaluation and abort behavior wait. | Deterministic pass/fail tests and cluster evidence. |
 | **9 — Blue-Green Delivery** | Add preview, promotion, and rollback workflow. | Render and test service/selector relationships. | Preview routing and cutover wait. | Static invariants and observed cutover evidence. |
 | **10 — Rollout Experiments** | Support controlled baseline/candidate experiments and analysis. | Validate experiment composition and analysis fixtures. | Scheduling, traffic, and result handling wait. | Repeatable scenario with recorded outcome. |

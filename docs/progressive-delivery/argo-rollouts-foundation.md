@@ -14,14 +14,15 @@ Deployment                  Rollout
                         no progression steps
 
 Stage 7
-explicit replica-weighted canary progression: 5 -> 20 -> 50 -> 100
+explicit replica-weighted canary progression: 5 -> 20 -> 50 -> 75 -> 100
 
 Later stages
 Prometheus analysis | Istio traffic routing | GitOps | Argo CD
 ```
 
-The Stage 7 percentages above are architectural preview only; no `setWeight`,
-pause, routing, or analysis field exists in the Stage 6 implementation.
+Stage 6 intentionally stopped at this boundary. Stage 7 now implements the
+step sequence described in the [canary delivery contract](canary-delivery.md),
+while routing and analysis remain absent.
 
 ## Controller relationship
 

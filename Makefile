@@ -16,6 +16,7 @@ status: ## Show repository and implementation status
 	@echo "CI quality gates: IMPLEMENTED (hosted CI validation pending)"
 	@echo "Helm application packaging: IMPLEMENTED (local Helm validation)"
 	@echo "Argo Rollouts foundation: IMPLEMENTED (offline render validation)"
+	@echo "Canary delivery: IMPLEMENTED (offline structural validation)"
 	@echo "Remaining platform capabilities: PLANNED"
 	@echo "Cluster integrations: PLANNED (not runtime validated)"
 	@git status --short --branch
