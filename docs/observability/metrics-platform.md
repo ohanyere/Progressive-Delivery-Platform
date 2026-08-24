@@ -50,9 +50,10 @@ before comparing its SLI.
 
 Implemented: exact chart/operator/image pins, topology/configuration, governed
 monitor selectors, 15-day retention, datasource/dashboard, stable Service,
-chart/environment renders, CRD presence, and PromQL parser validation. Parser
-fixtures substitute deterministic values for Argo placeholders; they are not
-runtime evidence.
+chart/environment renders, CRD presence, and a pinned PromQL parser workflow.
+The local parser run is pending because both container registries timed out.
+Fixtures substitute deterministic values for Argo placeholders and will prove
+syntax when the pinned image is available; they are not runtime evidence.
 
 Runtime-pending: installation, namespace labels, discovery, scraping, enrichment,
 ingestion rate, TSDB disk/memory, query latency, storage durability, HA/failover,

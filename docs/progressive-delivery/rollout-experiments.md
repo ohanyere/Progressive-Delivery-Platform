@@ -154,7 +154,7 @@ controller still creates Experiment resources and their Services dynamically.
 Offline checks
 validate the experiment-enabled Rollout against the pinned v1.9.1 Rollout CRD,
 confirm the Experiment CRD is present, and validate both central analysis
-policies. PromQL parsing now passes with the pinned Prometheus image; query
-execution, controller materialization, generated Service
+policies. PromQL structural checks pass and pinned-container parsing is wired;
+the local image pull and query execution, controller materialization, generated Service
 discovery, weighted or synthetic traffic, comparison results, cleanup, and abort behavior
 remain pending their runtime dependencies.
