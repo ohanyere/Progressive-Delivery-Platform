@@ -55,6 +55,7 @@ for metric in metrics.values():
     prometheus = metric["provider"]["prometheus"]
     assert prometheus["address"] == "http://prometheus.monitoring.svc.cluster.local:9090"
     query = prometheus["query"]
+    assert "sum(" in query
     assert 'route="/api/demo"' in query
     assert 'namespace="{{ args.namespace }}"' in query
     assert 'app="{{ args.application-name }}"' in query
@@ -86,6 +87,7 @@ latency_query = latency["provider"]["prometheus"]["query"]
 assert "histogram_quantile(\n  0.95," in latency_query
 assert "progressive_demo_api_http_request_duration_seconds_bucket" in latency_query
 assert "sum by (le)" in latency_query
+assert "sum by (le, " not in latency_query
 
 queries = "\n".join(
     metric["provider"]["prometheus"]["query"] for metric in metrics.values()
@@ -124,6 +126,7 @@ for metric in comparison_metrics.values():
     prometheus = metric["provider"]["prometheus"]
     assert prometheus["address"] == "http://prometheus.monitoring.svc.cluster.local:9090"
     query = prometheus["query"]
+    assert "sum(" in query
     assert 'route="/api/demo"' in query
     assert 'namespace="{{ args.namespace }}"' in query
     assert 'app="{{ args.application-name }}"' in query
@@ -149,6 +152,7 @@ latency_ratio = comparison_metrics["p95-latency-ratio"]
 assert "<= 1.20" in latency_ratio["successCondition"]
 assert "> 1.20" in latency_ratio["failureCondition"]
 assert latency_ratio["provider"]["prometheus"]["query"].count("histogram_quantile(") == 2
+assert latency_ratio["provider"]["prometheus"]["query"].count("sum by (le)") == 2
 
 comparison_queries = "\n".join(
     metric["provider"]["prometheus"]["query"]

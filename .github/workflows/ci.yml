@@ -143,3 +143,29 @@ jobs:
 
       - name: Validate Argo CD chart, CRDs, and GitOps schemas
         run: make argocd-platform-check
+
+  observability-platform:
+    name: Prometheus and Grafana platform
+    needs: repository-validation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Set up Helm
+        uses: azure/setup-helm@dda3372f752e03dde6b3237bc9431cdc2f7a02a2 # v5.0.0
+        with:
+          version: v3.20.1
+
+      - name: Validate platform render, CRDs, dashboard, and discovery contract
+        run: make observability-platform-check
+
+      - name: Validate analysis queries with pinned promtool
+        run: make promql-check
+
+      - name: Revalidate application and GitOps renders with PodMonitor
+        run: |
+          make demo-api-chart-check
+          make argo-rollouts-analysis-check
+          make gitops-check

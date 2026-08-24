@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check demo-api-chart-lint demo-api-chart-render demo-api-chart-check argo-rollouts-analysis-check argo-rollouts-controller-render argo-rollouts-controller-check istio-platform-render istio-platform-check argocd-platform-render argocd-platform-check gitops-check
+.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check demo-api-chart-lint demo-api-chart-render demo-api-chart-check argo-rollouts-analysis-check argo-rollouts-controller-render argo-rollouts-controller-check istio-platform-render istio-platform-check argocd-platform-render argocd-platform-check gitops-check observability-platform-render observability-platform-check promql-check
 
 DEMO_API_IMAGE ?= progressive-demo-api:local
 IMAGE_REVISION ?= $(shell git rev-parse --verify HEAD 2>/dev/null || printf unknown)
@@ -22,6 +22,7 @@ status: ## Show repository and implementation status
 	@echo "Rollout experiments: IMPLEMENTED (offline lifecycle validation)"
 	@echo "Istio traffic management: IMPLEMENTED (offline routing validation)"
 	@echo "GitOps and Argo CD: IMPLEMENTED (offline reconciliation contract)"
+	@echo "Prometheus and Grafana platform: IMPLEMENTED (static validation; runtime pending)"
 	@echo "Remaining platform capabilities: PLANNED"
 	@echo "Cluster integrations: PLANNED (not runtime validated)"
 	@git status --short --branch
@@ -36,6 +37,7 @@ ci-local: ## Run locally supported CI gates (excludes the hosted race gate)
 	@$(MAKE) demo-api-chart-check
 	@$(MAKE) argo-rollouts-analysis-check
 	@$(MAKE) gitops-check
+	@jq --exit-status . platform/observability/grafana/dashboards/progressive-delivery.json >/dev/null
 	@$(MAKE) demo-api-container-check
 
 format: demo-api-format ## Format implemented source code
@@ -109,3 +111,12 @@ argocd-platform-check: ## Validate the network-fetched pinned Argo CD platform c
 
 gitops-check: ## Validate local GitOps desired state and environment renders
 	@./scripts/validation/validate-gitops.sh
+
+observability-platform-render: ## Render the network-fetched pinned observability platform
+	@./scripts/validation/validate-observability-platform.sh --render
+
+observability-platform-check: ## Validate the pinned Prometheus and Grafana platform contract
+	@./scripts/validation/validate-observability-platform.sh
+
+promql-check: ## Parse release-analysis PromQL with the pinned Prometheus container
+	@./scripts/validation/validate-promql.sh

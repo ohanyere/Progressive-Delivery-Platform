@@ -87,6 +87,7 @@ assert project["spec"]["namespaceResourceWhitelist"] == [
     {"group": "", "kind": "Service"},
     {"group": "argoproj.io", "kind": "Rollout"},
     {"group": "networking.istio.io", "kind": "VirtualService"},
+    {"group": "monitoring.coreos.com", "kind": "PodMonitor"},
 ]
 
 assert appset["apiVersion"] == "argoproj.io/v1alpha1"
@@ -185,7 +186,7 @@ for element in elements:
         if resource
     ]
     assert sorted(resource["kind"] for resource in rendered) == [
-        "Rollout", "Service", "Service", "VirtualService"
+        "PodMonitor", "Rollout", "Service", "Service", "VirtualService"
     ]
     assert all(resource["metadata"].get("namespace") is None for resource in rendered)
 

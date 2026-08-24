@@ -56,15 +56,16 @@ expected_strategy = sys.argv[2]
 expected_scale_down_delay = int(sys.argv[3])
 expected_experiment = sys.argv[4] == "true"
 expected_kinds = (
-    ["Rollout", "Service", "Service", "VirtualService"]
+    ["PodMonitor", "Rollout", "Service", "Service", "VirtualService"]
     if expected_strategy == "canary"
-    else ["Rollout", "Service", "Service"]
+    else ["PodMonitor", "Rollout", "Service", "Service"]
 )
 assert sorted(resource["kind"] for resource in resources) == expected_kinds
 
 rollout = next(resource for resource in resources if resource["kind"] == "Rollout")
 services = [resource for resource in resources if resource["kind"] == "Service"]
 virtual_services = [resource for resource in resources if resource["kind"] == "VirtualService"]
+pod_monitors = [resource for resource in resources if resource["kind"] == "PodMonitor"]
 assert rollout["apiVersion"] == "argoproj.io/v1alpha1"
 
 selector = rollout["spec"]["selector"]["matchLabels"]
@@ -72,6 +73,25 @@ pod_labels = rollout["spec"]["template"]["metadata"]["labels"]
 assert all(pod_labels[key] == value for key, value in selector.items())
 assert all(service["spec"]["selector"] == selector for service in services)
 assert all("rollouts-pod-template-hash" not in service["spec"]["selector"] for service in services)
+
+assert len(pod_monitors) == 1
+pod_monitor = pod_monitors[0]
+assert pod_monitor["apiVersion"] == "monitoring.coreos.com/v1"
+assert pod_monitor["metadata"]["labels"]["observability.platform.io/profile"] == "standard"
+assert pod_monitor["spec"]["selector"]["matchLabels"] == selector
+endpoint = pod_monitor["spec"]["podMetricsEndpoints"][0]
+assert endpoint["port"] == "http"
+assert endpoint["path"] == "/metrics"
+assert endpoint["interval"] == "15s"
+relabelings = endpoint["relabelings"]
+assert relabelings == [
+    {"action": "replace", "sourceLabels": ["__meta_kubernetes_namespace"], "targetLabel": "namespace"},
+    {"action": "replace", "sourceLabels": ["__meta_kubernetes_pod_label_app_kubernetes_io_name"], "targetLabel": "app"},
+    {"action": "replace", "sourceLabels": ["__meta_kubernetes_pod_label_rollouts_pod_template_hash"], "targetLabel": "rollouts_pod_template_hash"},
+]
+assert not {"pod", "pod_uid", "request_id", "ip", "release_id"}.intersection(
+    item["targetLabel"] for item in relabelings
+)
 
 strategy = rollout["spec"]["strategy"]
 assert set(strategy) == {expected_strategy}
