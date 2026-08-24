@@ -1,0 +1,26 @@
+{{- if eq .Values.delivery.strategy "canary" }}
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata:
+  name: {{ include "progressive-demo-api.virtualServiceName" . }}
+  labels:
+    {{- include "progressive-demo-api.labels" . | nindent 4 }}
+spec:
+  hosts:
+    - {{ include "progressive-demo-api.fullname" . }}
+  gateways:
+    - mesh
+  http:
+    - name: primary
+      route:
+        - destination:
+            host: {{ include "progressive-demo-api.fullname" . }}
+            port:
+              number: {{ .Values.service.port }}
+          weight: 100
+        - destination:
+            host: {{ include "progressive-demo-api.canaryServiceName" . }}
+            port:
+              number: {{ .Values.service.port }}
+          weight: 0
+{{- end }}

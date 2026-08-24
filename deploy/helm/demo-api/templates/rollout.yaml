@@ -42,6 +42,14 @@ spec:
     canary:
       maxSurge: {{ .Values.rollout.maxSurge | toJson }}
       maxUnavailable: {{ .Values.rollout.maxUnavailable | toJson }}
+      stableService: {{ include "progressive-demo-api.fullname" . }}
+      canaryService: {{ include "progressive-demo-api.canaryServiceName" . }}
+      trafficRouting:
+        istio:
+          virtualService:
+            name: {{ include "progressive-demo-api.virtualServiceName" . }}
+            routes:
+              - primary
       steps:
         - setWeight: 5
         - pause:
@@ -60,10 +68,12 @@ spec:
               - name: baseline
                 specRef: stable
                 replicas: 1
+                weight: 5
                 service: {}
               - name: candidate
                 specRef: canary
                 replicas: 1
+                weight: 5
                 service: {}
             analyses:
               - name: standard-comparison

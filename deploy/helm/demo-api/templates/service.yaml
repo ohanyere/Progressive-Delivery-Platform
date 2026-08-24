@@ -6,7 +6,17 @@ metadata:
     {{- include "progressive-demo-api.labels" . | nindent 4 }}
 spec:
   {{- include "progressive-demo-api.serviceSpec" . | nindent 2 }}
-{{- if eq .Values.delivery.strategy "blueGreen" }}
+{{- if eq .Values.delivery.strategy "canary" }}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "progressive-demo-api.canaryServiceName" . }}
+  labels:
+    {{- include "progressive-demo-api.labels" . | nindent 4 }}
+spec:
+  {{- include "progressive-demo-api.serviceSpec" . | nindent 2 }}
+{{- else }}
 ---
 apiVersion: v1
 kind: Service

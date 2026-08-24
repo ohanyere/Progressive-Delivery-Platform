@@ -43,6 +43,14 @@ app.kubernetes.io/managed-by: {{ .Release.Service }}
 {{- printf "%s-preview" (include "progressive-demo-api.fullname" . | trunc 55 | trimSuffix "-") -}}
 {{- end }}
 
+{{- define "progressive-demo-api.canaryServiceName" -}}
+{{- printf "%s-canary" (include "progressive-demo-api.fullname" . | trunc 56 | trimSuffix "-") -}}
+{{- end }}
+
+{{- define "progressive-demo-api.virtualServiceName" -}}
+{{- printf "%s-traffic" (include "progressive-demo-api.fullname" . | trunc 55 | trimSuffix "-") -}}
+{{- end }}
+
 {{- define "progressive-demo-api.analysis" -}}
 templates:
   - templateName: {{ .Values.delivery.profile }}
