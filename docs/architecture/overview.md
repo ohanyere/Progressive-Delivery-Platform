@@ -35,9 +35,10 @@ Analysis
     └── FAIL → Abort / Rollback
 ```
 
-This is the target platform architecture. The Demo API now exposes a local
-Prometheus application metrics contract, but none of the pictured platform
-integrations has been implemented or validated against Kubernetes.
+This is the target platform architecture. The Demo API exposes a local
+Prometheus application metrics contract and now has an offline-rendered Argo
+Rollouts workload/controller contract. None of the pictured components has been
+installed, integrated, or validated against Kubernetes.
 
 ## Feature-delivery flow
 

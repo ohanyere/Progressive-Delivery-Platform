@@ -92,11 +92,11 @@ locally observed evidence.
 
 ## Kubernetes package
 
-The Stage 5 Helm chart under `deploy/helm/demo-api` renders the container as one
-ordinary Deployment and one Service. From the repository root, run `make
+The Helm chart under `deploy/helm/demo-api` renders the container as one Argo
+Rollouts Rollout and one ordinary Service. From the repository root, run `make
 demo-api-chart-check`; see the [chart README](../../deploy/helm/demo-api/README.md)
 for values and rendering examples. Rendering validates packaging only and does
-not deploy the application or introduce progressive delivery.
+not install the controller, deploy the application, or validate reconciliation.
 
 ### Release examples
 

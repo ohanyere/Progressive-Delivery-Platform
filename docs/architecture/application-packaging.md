@@ -13,7 +13,7 @@ Container image
 Helm chart
         |
         v
-Rendered Deployment + Service
+Rendered workload + Service
 ```
 
 Each boundary has a distinct responsibility:
@@ -58,16 +58,17 @@ it does not prove that Kubernetes accepted, scheduled, or served the workload.
 
 ## Current workload boundary
 
-The initial chart renders exactly one ordinary `apps/v1` Deployment and one
-core `v1` Service. Selectors use only application name and Helm release instance,
-so changing an application version, release ID, tag, or digest cannot mutate the
-Deployment selector.
+Stage 5 initially rendered an ordinary `apps/v1` Deployment. Stage 6 replaces
+that workload with one `argoproj.io/v1alpha1` Rollout while retaining the core
+`v1` Service and every packaging input. Selectors use only application name and
+Helm release instance, so changing an application version, release ID, tag, or
+digest cannot mutate the Rollout selector.
 
 The workload deliberately omits probes, resources, security contexts,
 autoscaling, disruption controls, topology policy, network policy, ingress,
 hooks, ConfigMaps, Secrets, and CRDs. Stage 19 will design workload hardening.
-Stage 6 will deliberately replace the Deployment contract with Argo Rollouts;
-no speculative rollout values or resources exist in Stage 5.
+Stage 6 adds only basic rolling bounds to a step-free canary strategy. Explicit
+progression, traffic routing, and analysis remain outside the packaging contract.
 
 ## Validation evidence
 
@@ -75,6 +76,9 @@ On 2026-08-24, Helm v3.20.1 successfully linted and rendered the chart locally.
 Repository checks verified default, healthy, broken/slow, tag, and digest cases;
 representative invalid schema values; stable resource kinds and selectors; and
 the absence of future-stage resources. No Kubernetes cluster was contacted.
+
+Stage 6 reran these checks after the workload migrated to a step-free Rollout
+and separately reproduced the pinned controller chart and Rollout CRD render.
 
 Neither kubeconform nor kubeval is installed. Although kubectl is available,
 its client-side apply validation can depend on API discovery and was not used

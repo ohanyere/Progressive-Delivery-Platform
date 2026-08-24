@@ -1,8 +1,8 @@
 # Deployment assets
 
-`helm/demo-api` contains the Stage 5 Kubernetes application package. It renders
-one ordinary Deployment and one Service; see the chart README and the
+`helm/demo-api` contains the Kubernetes application package. At Stage 6 it
+renders one Argo Rollouts Rollout and one ordinary Service; see the chart README and the
 [application-packaging contract](../docs/architecture/application-packaging.md).
 
-Canary, blue-green, experiment, and analysis definitions remain deferred. No
-progressive-delivery resources exist in this directory yet.
+Explicit canary progression, blue-green, experiment, and analysis definitions
+remain deferred. The current Rollout has a step-free basic canary strategy.

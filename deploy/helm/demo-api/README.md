@@ -1,12 +1,14 @@
 # Progressive Delivery Demo API chart
 
-This Helm v3 application chart packages the existing Demo API container as a
-normal Kubernetes Deployment and one Service. Stage 5 defines packaging only;
-progressive-delivery behavior is intentionally introduced in subsequent stages.
+This Helm v3 application chart packages the existing Demo API container as one
+Argo Rollouts Rollout and one ordinary Kubernetes Service. Stage 6 establishes
+the workload-controller foundation; explicit progressive canary behavior begins
+in Stage 7.
 
 ## Prerequisites
 
 - Helm 3
+- Argo Rollouts CRDs and controller when installing into a cluster
 - access to a Kubernetes cluster only when installing; linting and rendering
   are fully local
 - an image reference reachable by the target cluster when installing
@@ -33,7 +35,7 @@ No cluster installation was performed as part of Stage 5.
 
 | Value | Default | Purpose |
 | --- | --- | --- |
-| `replicaCount` | `2` | Number of Deployment replicas |
+| `replicaCount` | `2` | Desired number of Rollout replicas |
 | `image.repository` | `progressive-demo-api` | Image repository without tag or digest |
 | `image.tag` | `local` | Mutable image tag used when no digest is set |
 | `image.digest` | empty | Immutable `sha256:` digest; takes precedence over tag |
@@ -46,6 +48,10 @@ No cluster installation was performed as part of Stage 5.
 | `application.releaseId` | `local` | `RELEASE_ID` value |
 | `application.errorRate` | `0` | `ERROR_RATE` value from 0 through 1 |
 | `application.latencyMs` | `0` | Non-negative `LATENCY_MS` value |
+| `rollout.revisionHistoryLimit` | `5` | ReplicaSet revisions retained by the Rollout |
+| `rollout.progressDeadlineSeconds` | `600` | Deadline for rollout progress |
+| `rollout.maxSurge` | `25%` | Basic canary rolling surge bound |
+| `rollout.maxUnavailable` | `0` | Basic canary unavailability bound |
 | `nameOverride` | empty | Override the chart-derived name |
 | `fullnameOverride` | empty | Override the complete release resource name |
 
@@ -81,9 +87,14 @@ named target, preventing numeric target-port drift. Stable selectors contain
 only the release name and application name; application versions, release IDs,
 and image references are labels or configuration, never selectors.
 
-The Deployment passes all six existing non-secret Demo API settings directly as
+The Rollout Pod template passes all six existing non-secret Demo API settings directly as
 environment variables. A ConfigMap or Secret would add indirection without a
 current requirement.
+
+The canary strategy has only `maxSurge` and `maxUnavailable`. It has no steps,
+stable/canary Services, traffic routing, pauses, or analysis. Without a traffic
+router, the single Service selects eligible Pods by stable base labels and
+traffic distribution follows replica availability rather than exact percentages.
 
 ## Validation and current limitations
 
@@ -94,11 +105,12 @@ make demo-api-chart-check
 ```
 
 The values schema protects important public inputs. The validation suite checks
-default, healthy, broken/slow, tag, and digest rendering; representative schema
-failures; stable resource kinds; and the absence of future-stage resources.
+default, healthy, broken, slow, tag, and digest rendering; representative schema
+failures; Rollout strategy boundaries; stable resource kinds; and the absence
+of future-stage behavior.
 
 This initial workload intentionally has no probes, resources, security contexts,
 autoscaling, disruption policy, network policy, ingress, hooks, or CRDs. Runtime
-hardening belongs to Stage 19. Stage 6 will separately design the replacement of
-the Deployment with an Argo Rollouts resource; this chart contains no rollout,
-traffic-splitting, promotion, or analysis configuration.
+hardening belongs to Stage 19. Stage 7 will separately design explicit canary
+progression; this chart contains no traffic-splitting, promotion, pause, or
+analysis configuration.

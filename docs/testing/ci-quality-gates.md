@@ -7,16 +7,16 @@ it neither publishes an artifact nor deploys anything.
 ## Workflow contract
 
 `.github/workflows/ci.yml` runs for pull requests, pushes to `main`, and manual
-`workflow_dispatch` requests. It has four jobs:
+`workflow_dispatch` requests. It has five jobs:
 
 ```text
 Commit / Pull Request
         |
         v
 Repository Validation
-        |-----------------------------|
-        v                             v
-Demo API Quality              Helm Chart Validation
+        |-----------------------------|-----------------------------|
+        v                             v                             v
+Demo API Quality              Helm Chart Validation       Rollouts Foundation
         |-- formatting                |-- lint and schema
         |-- module verification       |-- representative renders
         |-- tests                     |-- tag and digest images
@@ -79,6 +79,13 @@ version and calls `make demo-api-chart-check`. It lints and renders the Stage 5
 application package, verifies its values schema and resource boundary, and does
 not contact Kubernetes or publish the chart.
 
+### Argo Rollouts foundation
+
+Another independent job loads the centralized version pins, downloads the exact
+official Argo Rollouts chart, verifies chart/application metadata, and renders
+controller RBAC and CRDs with platform values. It requires network access to the
+official chart repository but no cluster, credentials, or write permissions.
+
 ## Workflow controls
 
 - Global permissions are limited to `contents: read`; no secrets are required.
@@ -86,8 +93,9 @@ not contact Kubernetes or publish the chart.
   ref. A newer run cancels an obsolete run for the same PR or ref without
   cancelling unrelated work.
 - Repository validation has a 5-minute timeout, chart validation has 10 minutes,
-  and Go and container jobs each have 15 minutes. These bounds allow downloads
-  and uncached builds without permitting an indefinite hang.
+  and Go, container, and controller-dependency jobs each have 15 minutes. These
+  bounds allow downloads and uncached builds without permitting an indefinite
+  hang.
 - Official actions are pinned to immutable release commit SHAs. Broader action
   dependency policy and automated pin maintenance belong to the later
   supply-chain-security stage.
@@ -118,6 +126,10 @@ verification, ordinary tests, vet, Helm chart validation, and the complete
 Docker runtime suite. Helm is an explicit local prerequisite from Stage 5
 onward. The aggregate explicitly excludes the race detector because this
 workstation lacks the local CGO/GCC prerequisites.
+
+The networked controller dependency check remains an explicit separate command,
+`make argo-rollouts-controller-check`, rather than adding a hidden download to
+`ci-local`.
 
 Local parsing and command execution can validate most of the workflow contract,
 but only GitHub can validate event handling, action execution, cache behavior,
