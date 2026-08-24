@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check
+.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check demo-api-chart-lint demo-api-chart-render demo-api-chart-check
 
 DEMO_API_IMAGE ?= progressive-demo-api:local
 IMAGE_REVISION ?= $(shell git rev-parse --verify HEAD 2>/dev/null || printf unknown)
@@ -14,6 +14,7 @@ status: ## Show repository and implementation status
 	@echo "Application metrics contract: IMPLEMENTED (local validation available)"
 	@echo "Container build and local runtime: VALIDATED (local Docker runtime)"
 	@echo "CI quality gates: IMPLEMENTED (hosted CI validation pending)"
+	@echo "Helm application packaging: IMPLEMENTED (local Helm validation)"
 	@echo "Remaining platform capabilities: PLANNED"
 	@echo "Cluster integrations: PLANNED (not runtime validated)"
 	@git status --short --branch
@@ -25,6 +26,7 @@ ci-local: ## Run locally supported CI gates (excludes the hosted race gate)
 	@$(MAKE) validate
 	@git diff --check
 	@./scripts/validation/validate-demo-api.sh
+	@$(MAKE) demo-api-chart-check
 	@$(MAKE) demo-api-container-check
 
 format: demo-api-format ## Format implemented source code
@@ -65,3 +67,12 @@ demo-api-container-run: ## Run the Demo API container on localhost:8080
 
 demo-api-container-check: ## Build and validate the Demo API container locally
 	@DEMO_API_IMAGE=$(DEMO_API_IMAGE) ./scripts/validation/validate-demo-container.sh
+
+demo-api-chart-lint: ## Lint the Demo API Helm chart
+	@helm lint deploy/helm/demo-api
+
+demo-api-chart-render: ## Render the Demo API Helm chart with default values
+	@helm template demo-api deploy/helm/demo-api
+
+demo-api-chart-check: ## Validate the Demo API chart and rendered contract
+	@./scripts/validation/validate-demo-chart.sh
