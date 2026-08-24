@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check demo-api-chart-lint demo-api-chart-render demo-api-chart-check
+.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check demo-api-chart-lint demo-api-chart-render demo-api-chart-check argo-rollouts-controller-render argo-rollouts-controller-check
 
 DEMO_API_IMAGE ?= progressive-demo-api:local
 IMAGE_REVISION ?= $(shell git rev-parse --verify HEAD 2>/dev/null || printf unknown)
@@ -15,6 +15,7 @@ status: ## Show repository and implementation status
 	@echo "Container build and local runtime: VALIDATED (local Docker runtime)"
 	@echo "CI quality gates: IMPLEMENTED (hosted CI validation pending)"
 	@echo "Helm application packaging: IMPLEMENTED (local Helm validation)"
+	@echo "Argo Rollouts foundation: IMPLEMENTED (offline render validation)"
 	@echo "Remaining platform capabilities: PLANNED"
 	@echo "Cluster integrations: PLANNED (not runtime validated)"
 	@git status --short --branch
@@ -76,3 +77,9 @@ demo-api-chart-render: ## Render the Demo API Helm chart with default values
 
 demo-api-chart-check: ## Validate the Demo API chart and rendered contract
 	@./scripts/validation/validate-demo-chart.sh
+
+argo-rollouts-controller-render: ## Render the pinned Argo Rollouts controller chart
+	@./scripts/validation/validate-argo-rollouts-controller.sh --render
+
+argo-rollouts-controller-check: ## Validate the pinned Argo Rollouts controller contract
+	@./scripts/validation/validate-argo-rollouts-controller.sh
