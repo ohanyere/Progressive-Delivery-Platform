@@ -140,6 +140,11 @@ Argo Rollouts abort/restoration behavior. The old ReplicaSet remains for at leas
 the configured 30-second scale-down delay. During an update both full-sized
 ReplicaSets may run, temporarily doubling application capacity.
 
+On the first installation there is no previous stable version to switch away
+from. The controller establishes the initial ReplicaSet and both Services
+ultimately target it. Preview-versus-active promotion begins with a subsequent
+Pod-template revision.
+
 ## Validation and current limitations
 
 From the repository root, run:

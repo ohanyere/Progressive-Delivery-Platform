@@ -64,10 +64,31 @@ pre-promotion standard-production analysis
                       `-- Successful   -> v2 becomes stable
 ```
 
+### Initial deployment
+
+The first installation is not a version switch because no previous stable
+ReplicaSet exists. Argo Rollouts establishes the initial ReplicaSet, and the
+active and preview Services ultimately select that same initial revision. The
+meaningful Blue-Green lifecycle begins only after a subsequent Pod-template
+change creates a candidate alongside an already established stable revision.
+
 `autoPromotionEnabled: false` creates the human gate after successful
 pre-promotion analysis. No `autoPromotionSeconds` is configured. A future
 operator will resume with `kubectl argo rollouts promote <name>` after reviewing
 the preview evidence; that command was documented, not executed.
+
+Future operators will use the kubectl Argo Rollouts plugin conceptually as:
+
+```bash
+kubectl argo rollouts get rollout <rollout-name> -w
+kubectl argo rollouts promote <rollout-name>
+kubectl argo rollouts abort <rollout-name>
+```
+
+The plugin was not installed and these commands were not executed. Normal
+production promotion must not use `promote --full`: full promotion bypasses
+remaining pauses and analysis steps and is an exceptional recovery override,
+not the reviewed Blue-Green workflow.
 
 Pre- and post-promotion analysis both pass `namespace`, `application-name`, and
 the strategy-neutral `candidate-hash` sourced from
@@ -110,6 +131,19 @@ This temporary capacity doubling is an expected Blue-Green cost. After cutover,
 the old stable ReplicaSet remains available for at least the configured
 `scaleDownDelaySeconds` (default 30) so Service-selector propagation can settle.
 The schema rejects values below 30 seconds.
+
+## Comparison with Canary
+
+| Strategy | Exposure model | Best fit | Principal tradeoff |
+| --- | --- | --- | --- |
+| Canary | Candidate receives progressively more exposure | Gradual blast-radius control | Current request weighting is approximated through replica counts until Istio |
+| Blue-Green | Candidate receives a parallel preview environment; production remains on stable until cutover | Strong pre-production verification and rapid switch/restoration | Stable and candidate environments temporarily consume capacity together |
+
+Canary aborts during gradual candidate exposure and restores the stable serving
+role. Blue-Green post-promotion failure is a distinct cutover path: pre-analysis
+succeeds, an operator promotes, the active Service switches to the candidate,
+post-analysis fails or errors, the Rollout aborts, and the active Service returns
+to the previous stable ReplicaSet.
 
 ## Boundaries and pending evidence
 
