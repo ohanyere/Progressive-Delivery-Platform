@@ -10,7 +10,7 @@ readonly CHART_REPOSITORY="https://prometheus-community.github.io/helm-charts"
 # shellcheck disable=SC1090
 source "${VERSION_FILE}"
 
-for command in curl helm jq mktemp python3; do
+for command in curl helm mktemp python3; do
   command -v "${command}" >/dev/null 2>&1 || { echo "required command not found: ${command}" >&2; exit 1; }
 done
 python3 -c 'import yaml, jsonschema' >/dev/null 2>&1 || { echo "required Python modules not found: yaml/jsonschema" >&2; exit 1; }
@@ -115,8 +115,8 @@ for item in resources:
         assert item.get("spec", {}).get("type", "ClusterIP") not in {"LoadBalancer", "NodePort"}
 PY
 
-jq --exit-status '.uid == "progressive-delivery" and (.panels | length == 9) and (.templating.list | length == 3)' \
-  "${PLATFORM_DIR}/grafana/dashboards/progressive-delivery.json" >/dev/null
+python3 "${ROOT_DIR}/scripts/validation/validate-dashboard-json.py" \
+  "${PLATFORM_DIR}/grafana/dashboards/progressive-delivery.json"
 grep -Fq 'grafana_dashboard: "1"' "${PLATFORM_DIR}/grafana/kustomization.yaml"
 
 if [[ "${1:-}" == "--render" ]]; then

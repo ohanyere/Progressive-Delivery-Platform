@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check demo-api-chart-lint demo-api-chart-render demo-api-chart-check argo-rollouts-analysis-check argo-rollouts-controller-render argo-rollouts-controller-check istio-platform-render istio-platform-check argocd-platform-render argocd-platform-check gitops-check observability-platform-render observability-platform-check otel-platform-check loki-platform-check tempo-platform-check telemetry-check promql-check
+.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check demo-api-chart-lint demo-api-chart-render demo-api-chart-check argo-rollouts-analysis-check argo-rollouts-controller-render argo-rollouts-controller-check istio-platform-render istio-platform-check argocd-platform-render argocd-platform-check gitops-check observability-platform-render observability-platform-check otel-platform-check loki-platform-check tempo-platform-check telemetry-check feature-flags-check flagd-platform-check feature-flags-local-test promql-check
 
 DEMO_API_IMAGE ?= progressive-demo-api:local
 IMAGE_REVISION ?= $(shell git rev-parse --verify HEAD 2>/dev/null || printf unknown)
@@ -24,6 +24,7 @@ status: ## Show repository and implementation status
 	@echo "GitOps and Argo CD: IMPLEMENTED (offline reconciliation contract)"
 	@echo "Prometheus and Grafana platform: IMPLEMENTED (static validation; runtime pending)"
 	@echo "Logging and OpenTelemetry: IMPLEMENTED (static/local validation; runtime pending)"
+	@echo "Feature Flag Platform: IMPLEMENTED (static/local validation; cluster runtime pending)"
 	@echo "Remaining platform capabilities: PLANNED"
 	@echo "Cluster integrations: PLANNED (not runtime validated)"
 	@git status --short --branch
@@ -39,7 +40,9 @@ ci-local: ## Run locally supported CI gates (excludes the hosted race gate)
 	@$(MAKE) argo-rollouts-analysis-check
 	@$(MAKE) gitops-check
 	@$(MAKE) telemetry-check
-	@jq --exit-status . platform/observability/grafana/dashboards/progressive-delivery.json >/dev/null
+	@$(MAKE) feature-flags-check
+	@$(MAKE) flagd-platform-check
+	@python3 scripts/validation/validate-dashboard-json.py platform/observability/grafana/dashboards/progressive-delivery.json
 	@$(MAKE) demo-api-container-check
 
 format: demo-api-format ## Format implemented source code
@@ -131,6 +134,15 @@ tempo-platform-check: ## Render and validate the Tempo backend contract
 
 telemetry-check: ## Validate logs, traces, backends, and Grafana correlation
 	@./scripts/validation/validate-telemetry.sh
+
+feature-flags-check: ## Validate environment flag definitions and metadata
+	@./scripts/validation/validate-feature-flags.sh
+
+flagd-platform-check: ## Render and validate the environment-isolated flagd platform
+	@./scripts/validation/validate-flagd-platform.sh
+
+feature-flags-local-test: ## Run the networked pinned flagd integration test
+	@./scripts/validation/test-feature-flags-local.sh
 
 promql-check: ## Parse release-analysis PromQL with the pinned Prometheus container
 	@./scripts/validation/validate-promql.sh
