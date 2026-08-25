@@ -29,6 +29,8 @@ config:
     batch: {}
   service:
     pipelines:
+      metrics: null
+      traces: null
       logs:
         exporters: [otlp/gateway]
 service:

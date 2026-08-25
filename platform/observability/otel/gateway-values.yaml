@@ -33,6 +33,7 @@ config:
       endpoint: http://loki-gateway.monitoring.svc.cluster.local/otlp
   service:
     pipelines:
+      metrics: null
       logs:
         receivers: [otlp]
         processors: [memory_limiter, batch]
