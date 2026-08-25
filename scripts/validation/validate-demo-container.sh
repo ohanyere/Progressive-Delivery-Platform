@@ -118,9 +118,14 @@ for family in \
   progressive_demo_api_http_requests_total \
   progressive_demo_api_http_request_duration_seconds \
   progressive_demo_api_http_requests_in_flight \
-  progressive_demo_api_simulated_failures_total; do
+  progressive_demo_api_simulated_failures_total \
+  progressive_demo_api_feature_flag_evaluations_total; do
   grep -q "${family}" <<<"${healthy_metrics}"
 done
+if grep -Eq 'targeting|user|request_id|trace_id' <<<"$(grep '^progressive_demo_api_feature_flag_evaluations_total' <<<"${healthy_metrics}")"; then
+  echo "feature evaluation metrics contain a forbidden high-cardinality label" >&2
+  exit 1
+fi
 
 counter_pattern='^progressive_demo_api_http_requests_total[{].*route="/api/demo".*status_code="200"'
 counter_before="$(metric_value "${healthy_metrics}" "${counter_pattern}")"
