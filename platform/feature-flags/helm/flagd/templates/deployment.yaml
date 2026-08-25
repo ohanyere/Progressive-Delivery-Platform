@@ -1,0 +1,40 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: flagd-{{ .Values.environment }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/instance: flagd-{{ .Values.environment }}
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: flagd
+        app.kubernetes.io/instance: flagd-{{ .Values.environment }}
+    spec:
+      containers:
+        - name: flagd
+          image: {{ printf "%s:%s" .Values.image.repository .Values.image.tag | quote }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          args: ["start", "--uri", "file:/etc/flagd/flags.flagd.json"]
+          ports:
+            - {name: evaluation, containerPort: 8013}
+            - {name: management, containerPort: 8014}
+          livenessProbe:
+            httpGet: {path: /healthz, port: management}
+          readinessProbe:
+            httpGet: {path: /readyz, port: management}
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities: {drop: ["ALL"]}
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+          volumeMounts:
+            - {name: flags, mountPath: /etc/flagd, readOnly: true}
+          resources:
+            requests: {cpu: 25m, memory: 32Mi}
+            limits: {memory: 128Mi}
+      volumes:
+        - name: flags
+          configMap: {name: flagd-{{ .Values.environment }}}

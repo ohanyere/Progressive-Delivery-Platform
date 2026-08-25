@@ -1,0 +1,15 @@
+environment: production
+flags:
+  demo-response-v2:
+    state: ENABLED
+    variants: {"on": true, "off": false}
+    defaultVariant: "off"
+    targeting:
+      if:
+        - {"!=": [{var: targetingKey}, ""]}
+        - {fractional: [{var: targetingKey}, ["on", 10], ["off", 90]]}
+        - "off"
+  demo-enhancement-enabled:
+    state: ENABLED
+    variants: {"on": true, "off": false}
+    defaultVariant: "off"

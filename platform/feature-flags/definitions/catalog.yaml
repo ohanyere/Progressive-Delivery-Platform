@@ -1,0 +1,17 @@
+flags:
+  demo-response-v2:
+    description: Add the compatible v2 experience field to successful demo responses.
+    owner: platform-demo
+    type: boolean
+    purpose: progressive-release
+    created: "2026-08-25"
+    reviewBy: "2026-11-25"
+    permanent: false
+  demo-enhancement-enabled:
+    description: Kill switch for the optional demo enhancement response field.
+    owner: platform-demo
+    type: boolean
+    purpose: kill-switch
+    created: "2026-08-25"
+    reviewBy: "2026-11-25"
+    permanent: false

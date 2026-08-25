@@ -1,0 +1,15 @@
+environment: staging
+flags:
+  demo-response-v2:
+    state: ENABLED
+    variants: {"on": true, "off": false}
+    defaultVariant: "off"
+    targeting:
+      if:
+        - {"!=": [{var: targetingKey}, ""]}
+        - {fractional: [{var: targetingKey}, ["on", 50], ["off", 50]]}
+        - "off"
+  demo-enhancement-enabled:
+    state: ENABLED
+    variants: {"on": true, "off": false}
+    defaultVariant: "off"

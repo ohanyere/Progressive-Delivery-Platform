@@ -1,0 +1,14 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: feature-flags
+  namespace: argocd
+spec:
+  description: Central environment-isolated feature flag runtime
+  sourceRepos: [https://example.invalid/progressive-delivery.git]
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: feature-flags}
+  namespaceResourceWhitelist:
+    - {group: "", kind: ConfigMap}
+    - {group: "", kind: Service}
+    - {group: apps, kind: Deployment}

@@ -1,0 +1,36 @@
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: feature-flags
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: [missingkey=error]
+  generators:
+    - list:
+        elements:
+          - {environment: dev}
+          - {environment: staging}
+          - {environment: production}
+  template:
+    metadata:
+      name: flagd-{{ .environment }}
+      labels:
+        app.kubernetes.io/name: flagd
+        platform.example/environment: "{{ .environment }}"
+    spec:
+      project: feature-flags
+      source:
+        repoURL: https://example.invalid/progressive-delivery.git
+        targetRevision: main
+        path: platform/feature-flags/helm/flagd
+        helm:
+          releaseName: flagd-{{ .environment }}
+          valueFiles:
+            - ../../definitions/{{ .environment }}.yaml
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: feature-flags
+      syncPolicy:
+        automated: {prune: true, selfHeal: true, allowEmpty: false}
+        syncOptions: [ApplyOutOfSyncOnly=true, FailOnSharedResource=true]

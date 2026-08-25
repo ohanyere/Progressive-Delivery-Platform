@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["environment", "image", "service", "flags"],
+  "properties": {
+    "environment": {"type": "string", "enum": ["dev", "staging", "production"]},
+    "image": {"type": "object", "additionalProperties": false, "required": ["repository", "tag", "pullPolicy"], "properties": {
+      "repository": {"const": "ghcr.io/open-feature/flagd"}, "tag": {"const": "v0.16.1"}, "pullPolicy": {"enum": ["Always", "IfNotPresent", "Never"]}
+    }},
+    "service": {"type": "object", "additionalProperties": false, "required": ["type", "evaluationPort", "managementPort"], "properties": {
+      "type": {"const": "ClusterIP"}, "evaluationPort": {"const": 8013}, "managementPort": {"const": 8014}
+    }},
+    "flags": {"type": "object", "minProperties": 2}
+  }
+}

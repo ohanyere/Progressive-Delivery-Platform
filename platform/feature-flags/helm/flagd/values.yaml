@@ -1,0 +1,10 @@
+environment: dev
+image:
+  repository: ghcr.io/open-feature/flagd
+  tag: v0.16.1
+  pullPolicy: IfNotPresent
+service:
+  type: ClusterIP
+  evaluationPort: 8013
+  managementPort: 8014
+flags: {}
