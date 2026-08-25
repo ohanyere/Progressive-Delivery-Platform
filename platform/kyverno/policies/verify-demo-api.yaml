@@ -1,0 +1,36 @@
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: verify-demo-api-image
+  annotations:
+    policies.kyverno.io/title: Verify Demo API image identity
+    policies.kyverno.io/category: Software Supply Chain
+    policies.kyverno.io/severity: high
+    progressive-delivery.io/runtime-status: REPLACE_TRUST_IDENTITY_BEFORE_ENFORCEMENT
+spec:
+  admission: true
+  background: false
+  emitWarning: false
+  validationFailureAction: Enforce
+  rules:
+    - name: verify-approved-keyless-signature
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - demo-api-production
+      verifyImages:
+        - imageReferences:
+            - registry.example.invalid/progressive-demo-api@sha256:*
+          mutateDigest: false
+          required: true
+          verifyDigest: true
+          useCache: true
+          attestors:
+            - entries:
+                - keyless:
+                    issuer: https://token.actions.githubusercontent.com
+                    subject: https://github.com/REPLACE_WITH_OWNER/REPLACE_WITH_REPOSITORY/.github/workflows/release-image.yml@refs/heads/main
+

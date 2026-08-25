@@ -3,7 +3,9 @@ replicaCount: 3
 image:
   repository: registry.example.invalid/progressive-demo-api
   tag: production-placeholder
-  digest: ""
+  # Reserved non-live sentinel. Promotion must replace this with the reviewed
+  # digest emitted by the trusted release workflow before any cluster sync.
+  digest: sha256:0000000000000000000000000000000000000000000000000000000000000000
 
 application:
   version: production-placeholder

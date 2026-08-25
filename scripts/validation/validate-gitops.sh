@@ -175,7 +175,10 @@ for element in elements:
     assert values["delivery"]["profile"] == "standard-production"
     assert values["image"]["repository"] == "registry.example.invalid/progressive-demo-api"
     assert values["image"]["tag"] != "latest"
-    assert not values["image"]["digest"]
+    if environment == "production":
+        assert values["image"]["digest"] == "sha256:" + "0" * 64
+    else:
+        assert not values["image"]["digest"]
     assert values["application"]["version"].endswith("-placeholder")
     assert values["application"]["releaseId"].endswith("-git-placeholder")
     assert values["delivery"]["experiment"]["enabled"] is (environment == "staging")
@@ -189,6 +192,11 @@ for element in elements:
         "PodMonitor", "Rollout", "Service", "Service", "VirtualService"
     ]
     assert all(resource["metadata"].get("namespace") is None for resource in rendered)
+    rollout = next(resource for resource in rendered if resource["kind"] == "Rollout")
+    rendered_image = rollout["spec"]["template"]["spec"]["containers"][0]["image"]
+    if environment == "production":
+        assert rendered_image == values["image"]["repository"] + "@" + values["image"]["digest"]
+        assert ":production-placeholder" not in rendered_image
 
 for path in gitops.rglob("*.yaml"):
     documents = [resource for resource in yaml.safe_load_all(path.read_text(encoding="utf-8")) if resource]

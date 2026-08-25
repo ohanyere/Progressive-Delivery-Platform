@@ -1,0 +1,24 @@
+apiVersion: progressive-delivery.io/v1alpha1
+kind: SupplyChainPolicyContract
+cases:
+  - name: trusted-signed-digest
+    image: registry.example.invalid/progressive-demo-api@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
+    signer: approved-workflow
+    expected: admit-after-cryptographic-verification
+  - name: unsigned-digest
+    image: registry.example.invalid/progressive-demo-api@sha256:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb
+    signer: none
+    expected: reject
+  - name: wrong-signer
+    image: registry.example.invalid/progressive-demo-api@sha256:cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc
+    signer: unrelated-workflow
+    expected: reject
+  - name: mutable-production-tag
+    image: registry.example.invalid/progressive-demo-api:latest
+    signer: approved-workflow
+    expected: reject-before-admission
+  - name: unrelated-platform-image
+    image: quay.io/prometheus/prometheus:v3.13.2
+    signer: none
+    expected: not-matched
+
