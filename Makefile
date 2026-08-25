@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
 
-.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check demo-api-chart-lint demo-api-chart-render demo-api-chart-check argo-rollouts-analysis-check argo-rollouts-controller-render argo-rollouts-controller-check istio-platform-render istio-platform-check argocd-platform-render argocd-platform-check gitops-check observability-platform-render observability-platform-check otel-platform-check loki-platform-check tempo-platform-check telemetry-check feature-flags-check flagd-platform-check feature-flags-local-test promql-check
+.PHONY: help status validate ci-local format test clean demo-api-run demo-api-metrics demo-api-format demo-api-test demo-api-vet demo-api-check demo-api-image-build demo-api-image-inspect demo-api-container-run demo-api-container-check demo-api-chart-lint demo-api-chart-render demo-api-chart-check argo-rollouts-analysis-check argo-rollouts-controller-render argo-rollouts-controller-check istio-platform-render istio-platform-check argocd-platform-render argocd-platform-check gitops-check observability-platform-render observability-platform-check otel-platform-check loki-platform-check tempo-platform-check telemetry-check feature-flags-check flagd-platform-check feature-flags-local-test promql-check supply-chain-check supply-chain-local kyverno-platform-check
 
 DEMO_API_IMAGE ?= progressive-demo-api:local
 IMAGE_REVISION ?= $(shell git rev-parse --verify HEAD 2>/dev/null || printf unknown)
@@ -25,6 +25,7 @@ status: ## Show repository and implementation status
 	@echo "Prometheus and Grafana platform: IMPLEMENTED (static validation; runtime pending)"
 	@echo "Logging and OpenTelemetry: IMPLEMENTED (static/local validation; runtime pending)"
 	@echo "Feature Flag Platform: IMPLEMENTED (static/local validation; cluster runtime pending)"
+	@echo "Software Supply Chain Security: IMPLEMENTED (local/static validation; hosted signing and admission pending)"
 	@echo "Remaining platform capabilities: PLANNED"
 	@echo "Cluster integrations: PLANNED (not runtime validated)"
 	@git status --short --branch
@@ -42,6 +43,8 @@ ci-local: ## Run locally supported CI gates (excludes the hosted race gate)
 	@$(MAKE) telemetry-check
 	@$(MAKE) feature-flags-check
 	@$(MAKE) flagd-platform-check
+	@$(MAKE) supply-chain-check
+	@$(MAKE) kyverno-platform-check
 	@python3 scripts/validation/validate-dashboard-json.py platform/observability/grafana/dashboards/progressive-delivery.json
 	@$(MAKE) demo-api-container-check
 
@@ -146,3 +149,12 @@ feature-flags-local-test: ## Run the networked pinned flagd integration test
 
 promql-check: ## Parse release-analysis PromQL with the pinned Prometheus container
 	@./scripts/validation/validate-promql.sh
+
+supply-chain-check: ## Validate release, artifact trust, digest, and policy contracts
+	@./scripts/validation/validate-supply-chain.sh
+
+supply-chain-local: ## Build and scan the actual local image with pinned tools
+	@./scripts/validation/test-supply-chain-local.sh
+
+kyverno-platform-check: ## Render pinned Kyverno and validate narrow image admission policy
+	@./scripts/validation/validate-kyverno-platform.sh

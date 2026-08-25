@@ -222,3 +222,28 @@ jobs:
           make flagd-platform-check
           make demo-api-chart-check
           make gitops-check
+
+  supply-chain-platform:
+    name: Software supply-chain contracts
+    needs:
+      - repository-validation
+      - demo-api-container
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Set up Helm
+        uses: azure/setup-helm@dda3372f752e03dde6b3237bc9431cdc2f7a02a2 # v5.0.0
+        with:
+          version: v3.20.1
+
+      - name: Validate release and admission contracts
+        run: |
+          make supply-chain-check
+          make kyverno-platform-check
+          make gitops-check
+
+      - name: Build, inventory, and scan the exact local image
+        run: make supply-chain-local
