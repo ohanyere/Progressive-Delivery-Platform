@@ -1,5 +1,7 @@
 # Observability platform dependency
 
+Stage 14 adds Collector agent/gateway, Loki, and Tempo contracts alongside the unchanged Stage 13 Prometheus/Grafana platform. See [logging and tracing](../../docs/observability/logging-and-tracing.md) for correlation, security, ownership, and runtime limitations.
+
 Stage 13 pins `prometheus-community/kube-prometheus-stack` chart `88.3.0`, whose
 verified chart `appVersion` is Prometheus Operator `v0.93.0`. Release
 `observability` in namespace `monitoring` centrally owns the Operator,

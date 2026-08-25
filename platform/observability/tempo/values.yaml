@@ -1,0 +1,49 @@
+fullnameOverride: tempo
+replicas: 1
+tempo:
+  tag: 3.0.2
+  reportingEnabled: false
+  receivers:
+    otlp:
+      protocols:
+        grpc:
+          endpoint: 0.0.0.0:4317
+        http:
+          endpoint: 0.0.0.0:4318
+  storage:
+    trace:
+      backend: local
+      local:
+        path: /var/tempo/traces
+      wal:
+        path: /var/tempo/wal
+config: |
+  target: all
+  multitenancy_enabled: false
+  usage_report:
+    reporting_enabled: false
+  distributor:
+    receivers:
+      otlp:
+        protocols:
+          grpc:
+            endpoint: 0.0.0.0:4317
+          http:
+            endpoint: 0.0.0.0:4318
+  server:
+    http_listen_port: 3200
+  storage:
+    trace:
+      backend: local
+      local:
+        path: /var/tempo/traces
+      wal:
+        path: /var/tempo/wal
+  overrides:
+    defaults: {}
+persistence:
+  enabled: false
+service:
+  type: ClusterIP
+serviceMonitor:
+  enabled: false
