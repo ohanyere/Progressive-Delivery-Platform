@@ -13,6 +13,22 @@ spec:
   emitWarning: false
   validationFailureAction: Enforce
   rules:
+    - name: require-immutable-demo-api-digest
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+              namespaces:
+                - demo-api-production
+      validate:
+        failureAction: Enforce
+        message: Production Demo API images must use repository@sha256:digest.
+        pattern:
+          spec:
+            containers:
+              - (image): registry.example.invalid/progressive-demo-api*
+                image: registry.example.invalid/progressive-demo-api@sha256:*
     - name: verify-approved-keyless-signature
       match:
         any:
@@ -23,7 +39,7 @@ spec:
                 - demo-api-production
       verifyImages:
         - imageReferences:
-            - registry.example.invalid/progressive-demo-api@sha256:*
+            - registry.example.invalid/progressive-demo-api*
           mutateDigest: false
           required: true
           verifyDigest: true
@@ -33,4 +49,3 @@ spec:
                 - keyless:
                     issuer: https://token.actions.githubusercontent.com
                     subject: https://github.com/REPLACE_WITH_OWNER/REPLACE_WITH_REPOSITORY/.github/workflows/release-image.yml@refs/heads/main
-

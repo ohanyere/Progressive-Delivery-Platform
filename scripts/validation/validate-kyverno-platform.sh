@@ -41,7 +41,9 @@ assert not any("background-controller" in name or "cleanup-controller" in name f
 admission = next(x for x in deployments if x["metadata"]["name"] == "kyverno-admission-controller")
 assert admission["spec"]["replicas"] == 2
 assert policy["apiVersion"] == "kyverno.io/v1" and policy["kind"] == "ClusterPolicy"
-assert len(policy["spec"]["rules"]) == 1
+assert [rule["name"] for rule in policy["spec"]["rules"]] == [
+    "require-immutable-demo-api-digest", "verify-approved-keyless-signature"
+]
 PY
 
 docker run --rm "ghcr.io/kyverno/kyverno-cli:${KYVERNO_VERSION}" version >/dev/null

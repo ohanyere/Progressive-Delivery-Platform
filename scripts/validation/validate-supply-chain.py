@@ -62,12 +62,13 @@ assert production["image"]["tag"] != "latest"
 policy = yaml.safe_load((root / "platform/kyverno/policies/verify-demo-api.yaml").read_text())
 assert policy["kind"] == "ClusterPolicy"
 assert policy["spec"]["validationFailureAction"] == "Enforce"
-rule = policy["spec"]["rules"][0]
+digest_rule, rule = policy["spec"]["rules"]
+assert digest_rule["name"] == "require-immutable-demo-api-digest"
+assert digest_rule["validate"]["failureAction"] == "Enforce"
+assert "@sha256:*" in str(digest_rule["validate"]["pattern"])
 assert rule["match"]["any"][0]["resources"]["namespaces"] == ["demo-api-production"]
 verification = rule["verifyImages"][0]
-assert verification["imageReferences"] == [
-    "registry.example.invalid/progressive-demo-api@sha256:*"
-]
+assert verification["imageReferences"] == ["registry.example.invalid/progressive-demo-api*"]
 assert verification["required"] is True
 assert verification["verifyDigest"] is True
 assert verification["mutateDigest"] is False
