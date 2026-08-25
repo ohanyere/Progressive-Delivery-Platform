@@ -51,7 +51,8 @@ before comparing its SLI.
 Implemented: exact chart/operator/image pins, topology/configuration, governed
 monitor selectors, 15-day retention, datasource/dashboard, stable Service,
 chart/environment renders, CRD presence, and a pinned PromQL parser workflow.
-The local parser run is pending because both container registries timed out.
+The pinned Prometheus 3.13.2 image was pulled successfully on 2026-08-25 and
+`promtool` parsed all nine analysis rules successfully.
 Fixtures substitute deterministic values for Argo placeholders and will prove
 syntax when the pinned image is available; they are not runtime evidence.
 

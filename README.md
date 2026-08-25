@@ -63,7 +63,7 @@ Status terms have precise meanings:
 | Rollout experiments | IMPLEMENTED | Optional Canary baseline/candidate lifecycle and comparative policy validated offline |
 | Istio traffic management | IMPLEMENTED | Pinned control-plane contract and exact Canary routing topology validated offline |
 | GitOps and Argo CD | IMPLEMENTED | Pinned reconciliation platform and constrained three-environment desired state validated offline |
-| Prometheus and Grafana platform | IMPLEMENTED | Pinned stack, governed PodMonitor, dashboard, and stable endpoint validated; promtool image pull pending |
+| Prometheus and Grafana platform | IMPLEMENTED | Pinned stack, governed PodMonitor, dashboard, stable endpoint, and PromQL parser validated |
 | Remaining platform capabilities | PLANNED | Defined in the roadmap |
 | Kubernetes integrations | PLANNED | Live cluster validation is unavailable |
 
