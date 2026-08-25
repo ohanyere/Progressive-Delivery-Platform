@@ -10,7 +10,8 @@
     "delivery",
     "rollout",
     "monitoring",
-    "observability"
+    "observability",
+    "featureFlags"
   ],
   "properties": {
     "replicaCount": {
@@ -201,6 +202,16 @@
             "sampleRatio": {"type": "string", "enum": ["1.0", "0.10"]}
           }
         }
+      }
+    },
+    "featureFlags": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["enabled", "host", "port"],
+      "properties": {
+        "enabled": {"type": "boolean"},
+        "host": {"type": "string", "pattern": "^flagd-(dev|staging|production)\\.feature-flags\\.svc\\.cluster\\.local$"},
+        "port": {"const": 8013}
       }
     },
     "rollout": {

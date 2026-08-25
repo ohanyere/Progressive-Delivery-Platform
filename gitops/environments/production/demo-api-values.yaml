@@ -21,3 +21,7 @@ delivery:
 observability:
   tracing:
     sampleRatio: "0.10"
+
+featureFlags:
+  enabled: true
+  host: flagd-production.feature-flags.svc.cluster.local

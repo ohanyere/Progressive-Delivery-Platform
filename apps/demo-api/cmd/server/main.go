@@ -11,7 +11,10 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/open-feature/go-sdk-contrib/providers/flagd/pkg"
+	"github.com/open-feature/go-sdk/openfeature"
 	"github.com/progressive-delivery/demo-api/internal/config"
+	"github.com/progressive-delivery/demo-api/internal/features"
 	"github.com/progressive-delivery/demo-api/internal/httpapi"
 	appmetrics "github.com/progressive-delivery/demo-api/internal/metrics"
 	"github.com/progressive-delivery/demo-api/internal/telemetry"
@@ -57,10 +60,27 @@ func run(logger *slog.Logger) error {
 	}
 	readiness := &httpapi.Readiness{}
 	metrics := appmetrics.New(identity)
+	if cfg.FeatureFlagsEnabled {
+		provider, providerErr := flagd.NewProvider(flagd.FromEnv())
+		if providerErr != nil {
+			return fmt.Errorf("configure flagd provider: %w", providerErr)
+		}
+		if providerErr = openfeature.SetProvider(provider); providerErr != nil {
+			logger.Warn("feature flag provider initialization deferred", "error", providerErr)
+		}
+	}
+	defer func() {
+		ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		defer cancel()
+		if err := openfeature.ShutdownWithContext(ctx); err != nil {
+			logger.Error("feature provider shutdown failed", "error", err)
+		}
+	}()
+	featureService := features.New(openfeature.NewDefaultClient(), metrics)
 	api := httpapi.New(identity, readiness, logger, httpapi.Behavior{
 		ErrorRate: cfg.ErrorRate,
 		Latency:   cfg.Latency,
-	}, metrics)
+	}, metrics, featureService)
 	server := &http.Server{
 		Addr:              fmt.Sprintf(":%d", cfg.Port),
 		Handler:           api.Handler(),

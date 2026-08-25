@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/progressive-delivery/demo-api/internal/features"
 	appmetrics "github.com/progressive-delivery/demo-api/internal/metrics"
 	"github.com/progressive-delivery/demo-api/internal/version"
 	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
@@ -35,6 +36,7 @@ type API struct {
 	logger    *slog.Logger
 	behavior  Behavior
 	metrics   *appmetrics.Metrics
+	features  features.Evaluator
 }
 
 // Behavior controls deliberate faults on the business endpoint. Random and
@@ -46,14 +48,14 @@ type Behavior struct {
 	Delay     func(context.Context, time.Duration) error
 }
 
-func New(identity version.Identity, readiness *Readiness, logger *slog.Logger, behavior Behavior, metrics *appmetrics.Metrics) *API {
+func New(identity version.Identity, readiness *Readiness, logger *slog.Logger, behavior Behavior, metrics *appmetrics.Metrics, featureEvaluator features.Evaluator) *API {
 	if behavior.Random == nil {
 		behavior.Random = rand.Float64
 	}
 	if behavior.Delay == nil {
 		behavior.Delay = delayContext
 	}
-	return &API{identity: identity, readiness: readiness, logger: logger, behavior: behavior, metrics: metrics}
+	return &API{identity: identity, readiness: readiness, logger: logger, behavior: behavior, metrics: metrics, features: featureEvaluator}
 }
 
 func (a *API) Handler() http.Handler {
@@ -154,19 +156,30 @@ func (a *API) demo(w http.ResponseWriter, r *http.Request) {
 		})
 		return
 	}
-	writeJSON(a.logger, w, http.StatusOK, struct {
+	responseV2 := a.features.DemoResponse(r.Context(), r.Header.Get("X-Demo-User"))
+	enhancement := a.features.Enhancement(r.Context(), r.Header.Get("X-Demo-User"))
+	response := struct {
 		Status      string `json:"status"`
 		Message     string `json:"message"`
 		Application string `json:"application"`
 		Version     string `json:"version"`
 		ReleaseID   string `json:"releaseId"`
+		Experience  string `json:"experience,omitempty"`
+		Enhancement string `json:"enhancement,omitempty"`
 	}{
 		Status:      "ok",
 		Message:     "demo request served successfully",
 		Application: a.identity.Application,
 		Version:     a.identity.Version,
 		ReleaseID:   a.identity.ReleaseID,
-	})
+	}
+	if responseV2.Enabled {
+		response.Experience = "v2"
+	}
+	if enhancement.Enabled {
+		response.Enhancement = "enabled"
+	}
+	writeJSON(a.logger, w, http.StatusOK, response)
 }
 
 func normalizedRoute(r *http.Request) string {

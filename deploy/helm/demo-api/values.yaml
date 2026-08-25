@@ -45,5 +45,10 @@ observability:
     protocol: grpc
     sampleRatio: "1.0"
 
+featureFlags:
+  enabled: false
+  host: flagd-dev.feature-flags.svc.cluster.local
+  port: 8013
+
 nameOverride: ""
 fullnameOverride: ""

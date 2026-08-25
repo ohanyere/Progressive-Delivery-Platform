@@ -9,6 +9,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/progressive-delivery/demo-api/internal/features"
 	appmetrics "github.com/progressive-delivery/demo-api/internal/metrics"
 	"github.com/progressive-delivery/demo-api/internal/version"
 	"go.opentelemetry.io/otel"
@@ -28,7 +29,7 @@ func TestRequestTraceAndLogCorrelation(t *testing.T) {
 	identity := version.Identity{Application: "demo", Version: "v1", ReleaseID: "test"}
 	ready := &Readiness{}
 	ready.Set(true)
-	api := New(identity, ready, slog.New(slog.NewJSONHandler(&logs, nil)), Behavior{ErrorRate: 1, Random: func() float64 { return 0 }}, appmetrics.New(identity))
+	api := New(identity, ready, slog.New(slog.NewJSONHandler(&logs, nil)), Behavior{ErrorRate: 1, Random: func() float64 { return 0 }}, appmetrics.New(identity), features.Static{})
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodGet, "/api/demo", nil)
 	api.Handler().ServeHTTP(recorder, request)

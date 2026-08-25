@@ -29,11 +29,12 @@ var durationBuckets = []float64{
 
 // Metrics owns the Demo API's isolated Prometheus registry and collectors.
 type Metrics struct {
-	registry          *prometheus.Registry
-	httpRequests      *prometheus.CounterVec
-	httpDuration      *prometheus.HistogramVec
-	httpInFlight      prometheus.Gauge
-	simulatedFailures prometheus.Counter
+	registry           *prometheus.Registry
+	httpRequests       *prometheus.CounterVec
+	httpDuration       *prometheus.HistogramVec
+	httpInFlight       prometheus.Gauge
+	simulatedFailures  prometheus.Counter
+	featureEvaluations *prometheus.CounterVec
 }
 
 // New creates an independent registry. It does not use the global Prometheus
@@ -63,6 +64,10 @@ func New(identity version.Identity) *Metrics {
 			Name:      "simulated_failures_total",
 			Help:      "Total number of failures deliberately produced by ERROR_RATE.",
 		}),
+		featureEvaluations: prometheus.NewCounterVec(prometheus.CounterOpts{
+			Namespace: namespace, Name: "feature_flag_evaluations_total",
+			Help: "Total feature flag evaluations by bounded flag, variant, and reason.",
+		}, []string{"flag", "variant", "reason"}),
 	}
 	buildInfo := prometheus.NewGaugeVec(prometheus.GaugeOpts{
 		Namespace: namespace,
@@ -76,11 +81,16 @@ func New(identity version.Identity) *Metrics {
 		metrics.httpDuration,
 		metrics.httpInFlight,
 		metrics.simulatedFailures,
+		metrics.featureEvaluations,
 		buildInfo,
 		collectors.NewGoCollector(),
 		collectors.NewProcessCollector(collectors.ProcessCollectorOpts{}),
 	)
 	return metrics
+}
+
+func (m *Metrics) RecordFeatureEvaluation(flag, variant, reason string) {
+	m.featureEvaluations.WithLabelValues(flag, variant, reason).Inc()
 }
 
 // Handler returns the uninstrumented scrape endpoint for this registry.

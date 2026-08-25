@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/progressive-delivery/demo-api/internal/features"
 	appmetrics "github.com/progressive-delivery/demo-api/internal/metrics"
 	"github.com/progressive-delivery/demo-api/internal/version"
 	dto "github.com/prometheus/client_model/go"
@@ -143,7 +144,7 @@ func testHandlerWithMetrics(t *testing.T, behavior Behavior) (http.Handler, *app
 	readiness.Set(true)
 	logger := slog.New(slog.NewTextHandler(io.Discard, nil))
 	metrics := appmetrics.New(identity)
-	return New(identity, readiness, logger, behavior, metrics).Handler(), metrics
+	return New(identity, readiness, logger, behavior, metrics, features.Static{}).Handler(), metrics
 }
 
 func requestEndpoint(handler http.Handler, method, path string) *httptest.ResponseRecorder {

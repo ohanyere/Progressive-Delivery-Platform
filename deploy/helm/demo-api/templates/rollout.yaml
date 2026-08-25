@@ -37,6 +37,16 @@ spec:
               value: {{ .Values.application.errorRate | quote }}
             - name: LATENCY_MS
               value: {{ .Values.application.latencyMs | quote }}
+            - name: FEATURE_FLAGS_ENABLED
+              value: {{ .Values.featureFlags.enabled | quote }}
+            {{- if .Values.featureFlags.enabled }}
+            - name: FLAGD_HOST
+              value: {{ .Values.featureFlags.host | quote }}
+            - name: FLAGD_PORT
+              value: {{ .Values.featureFlags.port | quote }}
+            - name: FLAGD_TLS
+              value: "false"
+            {{- end }}
             {{- if .Values.observability.tracing.enabled }}
             - name: OTEL_EXPORTER_OTLP_ENDPOINT
               value: {{ .Values.observability.tracing.endpoint | quote }}

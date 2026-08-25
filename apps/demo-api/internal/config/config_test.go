@@ -22,12 +22,13 @@ func TestLoadFromDefaults(t *testing.T) {
 
 func TestLoadFromCustomValues(t *testing.T) {
 	cfg, err := LoadFrom(mapLookup(map[string]string{
-		"PORT":        "9090",
-		"APP_NAME":    "custom-api",
-		"APP_VERSION": "v2",
-		"RELEASE_ID":  "release-42",
-		"ERROR_RATE":  "0.25",
-		"LATENCY_MS":  "125",
+		"PORT":                  "9090",
+		"APP_NAME":              "custom-api",
+		"APP_VERSION":           "v2",
+		"RELEASE_ID":            "release-42",
+		"ERROR_RATE":            "0.25",
+		"LATENCY_MS":            "125",
+		"FEATURE_FLAGS_ENABLED": "true",
 	}))
 	if err != nil {
 		t.Fatalf("LoadFrom() error = %v", err)
@@ -38,6 +39,9 @@ func TestLoadFromCustomValues(t *testing.T) {
 	}
 	if cfg.ErrorRate != 0.25 || cfg.Latency != 125*time.Millisecond {
 		t.Fatalf("LoadFrom() behavior = %+v", cfg)
+	}
+	if !cfg.FeatureFlagsEnabled {
+		t.Fatal("feature flags should be enabled")
 	}
 }
 
@@ -59,6 +63,7 @@ func TestLoadFromRejectsInvalidValues(t *testing.T) {
 		{name: "empty app name", values: map[string]string{"APP_NAME": ""}, wantError: "APP_NAME must not be empty"},
 		{name: "empty version", values: map[string]string{"APP_VERSION": ""}, wantError: "APP_VERSION must not be empty"},
 		{name: "empty release", values: map[string]string{"RELEASE_ID": ""}, wantError: "RELEASE_ID must not be empty"},
+		{name: "malformed feature flag toggle", values: map[string]string{"FEATURE_FLAGS_ENABLED": "sometimes"}, wantError: "FEATURE_FLAGS_ENABLED must be a boolean"},
 	}
 
 	for _, tt := range tests {

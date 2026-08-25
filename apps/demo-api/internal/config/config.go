@@ -17,12 +17,13 @@ const (
 
 // Config contains the service's validated runtime configuration.
 type Config struct {
-	Port       int
-	AppName    string
-	AppVersion string
-	ReleaseID  string
-	ErrorRate  float64
-	Latency    time.Duration
+	Port                int
+	AppName             string
+	AppVersion          string
+	ReleaseID           string
+	ErrorRate           float64
+	Latency             time.Duration
+	FeatureFlagsEnabled bool
 }
 
 // Load reads and validates configuration from the process environment.
@@ -72,15 +73,32 @@ func LoadFrom(lookup func(string) (string, bool)) (Config, error) {
 	if releaseID == "" {
 		return Config{}, fmt.Errorf("RELEASE_ID must not be empty")
 	}
+	featureFlagsEnabled, err := booleanValue(lookup, "FEATURE_FLAGS_ENABLED", false)
+	if err != nil {
+		return Config{}, err
+	}
 
 	return Config{
-		Port:       port,
-		AppName:    appName,
-		AppVersion: appVersion,
-		ReleaseID:  releaseID,
-		ErrorRate:  errorRate,
-		Latency:    time.Duration(latencyMS) * time.Millisecond,
+		Port:                port,
+		AppName:             appName,
+		AppVersion:          appVersion,
+		ReleaseID:           releaseID,
+		ErrorRate:           errorRate,
+		Latency:             time.Duration(latencyMS) * time.Millisecond,
+		FeatureFlagsEnabled: featureFlagsEnabled,
 	}, nil
+}
+
+func booleanValue(lookup func(string) (string, bool), name string, fallback bool) (bool, error) {
+	value, ok := lookup(name)
+	if !ok {
+		return fallback, nil
+	}
+	parsed, err := strconv.ParseBool(value)
+	if err != nil {
+		return false, fmt.Errorf("%s must be a boolean: %w", name, err)
+	}
+	return parsed, nil
 }
 
 func stringValue(lookup func(string) (string, bool), name, fallback string) string {
