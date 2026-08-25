@@ -24,6 +24,8 @@ A canary error-rate increase appears in the existing Grafana Prometheus dashboar
 
 The inverse workflow is also provisioned: a Tempo span can open a narrow Loki query around its start/end time. Trace-to-Prometheus linking uses the existing Prometheus datasource without introducing trace-generated metrics.
 
+Feature evaluation can explain why two requests to the same deployed version behave differently. Stage 15 records bounded flag/variant/reason metrics, but never puts personally identifying targeting keys into metrics, logs, or traces.
+
 ## Sampling and cardinality
 
 The chart selects the standard parent-based trace-ID-ratio sampler. Development and staging sample `1.0`; production starts at `0.10`. Head sampling cannot recover an unsampled request after it fails, so this does not guarantee retaining every production error. Tail sampling is deliberately deferred.

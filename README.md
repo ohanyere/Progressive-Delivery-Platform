@@ -64,6 +64,8 @@ Status terms have precise meanings:
 | Istio traffic management | IMPLEMENTED | Pinned control-plane contract and exact Canary routing topology validated offline |
 | GitOps and Argo CD | IMPLEMENTED | Pinned reconciliation platform and constrained three-environment desired state validated offline |
 | Prometheus and Grafana platform | IMPLEMENTED | Pinned stack, governed PodMonitor, dashboard, stable endpoint, and PromQL parser validated |
+| Logging and OpenTelemetry | IMPLEMENTED | OTel application tracing, Collector, Loki, Tempo, and Grafana correlation contracts validated locally/static |
+| Feature Flag Platform | IMPLEMENTED | OpenFeature application abstraction, isolated flagd definitions/manifests, targeting, and safe fallback validated locally/static |
 | Remaining platform capabilities | PLANNED | Defined in the roadmap |
 | Kubernetes integrations | PLANNED | Live cluster validation is unavailable |
 
