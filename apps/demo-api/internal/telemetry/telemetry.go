@@ -12,7 +12,7 @@ import (
 	"go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc"
 	"go.opentelemetry.io/otel/sdk/resource"
 	sdktrace "go.opentelemetry.io/otel/sdk/trace"
-	semconv "go.opentelemetry.io/otel/semconv/v1.37.0"
+	semconv "go.opentelemetry.io/otel/semconv/v1.43.0"
 )
 
 const shutdownTimeout = 5 * time.Second
@@ -38,7 +38,7 @@ func New(ctx context.Context, cfg Config) (*sdktrace.TracerProvider, error) {
 		semconv.ServiceName(cfg.ServiceName),
 		semconv.ServiceVersion(cfg.ServiceVersion),
 		semconv.ServiceInstanceID(cfg.ServiceInstanceID),
-		semconv.DeploymentEnvironmentName(cfg.Environment),
+		semconv.DeploymentEnvironmentNameKey.String(cfg.Environment),
 		semconv.ServiceNamespace("progressive-delivery"),
 		attribute.String("service.release.id", cfg.ReleaseID),
 	))
