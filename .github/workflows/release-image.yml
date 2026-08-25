@@ -1,0 +1,166 @@
+name: Release Demo API image
+
+"on":
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-demo-api-${{ github.sha }}
+  cancel-in-progress: false
+
+env:
+  IMAGE_REPOSITORY: ghcr.io/${{ github.repository_owner }}/progressive-demo-api
+  COSIGN_VERSION: v3.1.2
+  SYFT_VERSION: v1.51.0
+  TRIVY_VERSION: v0.73.0
+  SLSA_PREDICATE_TYPE: https://slsa.dev/provenance/v1
+
+jobs:
+  release:
+    name: Build and establish artifact trust
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Check out the immutable source revision
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+
+      - name: Set up Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
+
+      - name: Authenticate to the selected registry
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build once and publish
+        id: build
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6
+        with:
+          context: apps/demo-api
+          push: true
+          tags: |
+            ${{ env.IMAGE_REPOSITORY }}:main-${{ github.sha }}
+          build-args: |
+            IMAGE_REVISION=${{ github.sha }}
+            IMAGE_SOURCE=${{ github.server_url }}/${{ github.repository }}
+            IMAGE_VERSION=main-${{ github.sha }}
+            IMAGE_CREATED=${{ github.event.repository.updated_at }}
+
+      - name: Capture immutable artifact identity
+        id: artifact
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "${DIGEST}" != ""
+          test "${DIGEST#sha256:}" != "${DIGEST}"
+          printf 'reference=%s@%s\n' "${IMAGE_REPOSITORY}" "${DIGEST}" >> "${GITHUB_OUTPUT}"
+        env:
+          DIGEST: ${{ steps.build.outputs.digest }}
+
+      - name: Install pinned Syft
+        uses: anchore/sbom-action/download-syft@f8bdd1d8ac5e901a77a92f111440fdb1b593736b # v0.20.6
+        with:
+          syft-version: ${{ env.SYFT_VERSION }}
+
+      - name: Generate SPDX JSON SBOM from the published digest
+        run: syft "${ARTIFACT}" --output spdx-json=demo-api.spdx.json
+        env:
+          ARTIFACT: ${{ steps.artifact.outputs.reference }}
+
+      - name: Upload durable SBOM workflow artifact
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: demo-api-${{ github.sha }}-spdx
+          path: demo-api.spdx.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Scan exact artifact and preserve JSON report
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: ${{ steps.artifact.outputs.reference }}
+          format: json
+          output: trivy.json
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "0"
+
+      - name: Enforce fixable HIGH and CRITICAL vulnerability gate
+        uses: aquasecurity/trivy-action@57a97c7e7821a5776cebc9bb87c984fa69cba8f1 # 0.35.0
+        with:
+          version: ${{ env.TRIVY_VERSION }}
+          image-ref: ${{ steps.artifact.outputs.reference }}
+          format: table
+          severity: HIGH,CRITICAL
+          ignore-unfixed: true
+          exit-code: "1"
+
+      - name: Upload vulnerability report
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: demo-api-${{ github.sha }}-vulnerabilities
+          path: trivy.json
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Generate SLSA-compatible build provenance
+        id: provenance
+        uses: actions/attest-build-provenance@43d14bc2b83dec42d39ecae14e916627a18bb661 # v3
+        with:
+          subject-name: ${{ env.IMAGE_REPOSITORY }}
+          subject-digest: ${{ steps.build.outputs.digest }}
+          push-to-registry: true
+
+      - name: Install pinned Cosign
+        uses: sigstore/cosign-installer@6f9f17788090df1f26f669e9d70d6ae9567deba6 # v4.1.2
+        with:
+          cosign-release: ${{ env.COSIGN_VERSION }}
+
+      - name: Sign the exact digest with GitHub OIDC
+        run: cosign sign --yes "${ARTIFACT}"
+        env:
+          ARTIFACT: ${{ steps.artifact.outputs.reference }}
+
+      - name: Attach SBOM attestation to the exact digest
+        run: cosign attest --yes --type spdxjson --predicate demo-api.spdx.json "${ARTIFACT}"
+        env:
+          ARTIFACT: ${{ steps.artifact.outputs.reference }}
+
+      - name: Verify signature against this workflow identity
+        run: |
+          cosign verify "${ARTIFACT}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity "${WORKFLOW_IDENTITY}"
+        env:
+          ARTIFACT: ${{ steps.artifact.outputs.reference }}
+          WORKFLOW_IDENTITY: ${{ github.server_url }}/${{ github.repository }}/.github/workflows/release-image.yml@${{ github.ref }}
+
+      - name: Verify SBOM attestation against this workflow identity
+        run: |
+          cosign verify-attestation "${ARTIFACT}" \
+            --type spdxjson \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity "${WORKFLOW_IDENTITY}"
+        env:
+          ARTIFACT: ${{ steps.artifact.outputs.reference }}
+          WORKFLOW_IDENTITY: ${{ github.server_url }}/${{ github.repository }}/.github/workflows/release-image.yml@${{ github.ref }}
+
+      - name: Record promotion input without mutating Git
+        run: |
+          printf 'Promote only by reviewed Git change: %s\n' "${ARTIFACT}"
+          printf 'Provenance bundle: %s\n' "${PROVENANCE_BUNDLE}"
+        env:
+          ARTIFACT: ${{ steps.artifact.outputs.reference }}
+          PROVENANCE_BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
+

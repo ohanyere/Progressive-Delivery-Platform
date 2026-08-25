@@ -18,9 +18,15 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS} GOARCH=${TARGETARCH} \
 FROM gcr.io/distroless/static-debian12:nonroot
 
 ARG IMAGE_REVISION=unknown
+ARG IMAGE_SOURCE=unknown
+ARG IMAGE_VERSION=dev
+ARG IMAGE_CREATED=unknown
 LABEL org.opencontainers.image.title="Progressive Delivery Demo API" \
       org.opencontainers.image.description="Containerized reference workload for progressive delivery demonstrations" \
-      org.opencontainers.image.revision="${IMAGE_REVISION}"
+      org.opencontainers.image.revision="${IMAGE_REVISION}" \
+      org.opencontainers.image.source="${IMAGE_SOURCE}" \
+      org.opencontainers.image.version="${IMAGE_VERSION}" \
+      org.opencontainers.image.created="${IMAGE_CREATED}"
 
 COPY --from=build --chown=nonroot:nonroot /out/demo-api /demo-api
 
