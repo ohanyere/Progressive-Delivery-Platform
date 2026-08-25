@@ -11,6 +11,8 @@ import (
 
 	appmetrics "github.com/progressive-delivery/demo-api/internal/metrics"
 	"github.com/progressive-delivery/demo-api/internal/version"
+	"go.opentelemetry.io/contrib/instrumentation/net/http/otelhttp"
+	"go.opentelemetry.io/otel/trace"
 )
 
 // Readiness is safe to share between lifecycle code and concurrent handlers.
@@ -64,8 +66,35 @@ func (a *API) Handler() http.Handler {
 
 	outer := http.NewServeMux()
 	outer.Handle("/metrics", metricsGET(a.metrics.Handler()))
-	outer.Handle("/", a.metrics.Instrument(normalizedRoute, mux))
+	instrumented := otelhttp.NewHandler(a.requestLog(a.metrics.Instrument(normalizedRoute, mux)), "http.server",
+		otelhttp.WithFilter(func(r *http.Request) bool { return r.URL.Path != "/metrics" }),
+	)
+	outer.Handle("/", instrumented)
 	return outer
+}
+
+type statusWriter struct {
+	http.ResponseWriter
+	status int
+}
+
+func (w *statusWriter) WriteHeader(status int) {
+	w.status = status
+	w.ResponseWriter.WriteHeader(status)
+}
+
+func (a *API) requestLog(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		started := time.Now()
+		sw := &statusWriter{ResponseWriter: w, status: http.StatusOK}
+		next.ServeHTTP(sw, r)
+		attrs := []any{"method", r.Method, "route", normalizedRoute(r), "status", sw.status, "duration_ms", time.Since(started).Milliseconds()}
+		span := trace.SpanContextFromContext(r.Context())
+		if span.IsValid() {
+			attrs = append(attrs, "trace_id", span.TraceID().String(), "span_id", span.SpanID().String())
+		}
+		a.logger.InfoContext(r.Context(), "request completed", attrs...)
+	})
 }
 
 func (a *API) health(w http.ResponseWriter, _ *http.Request) {

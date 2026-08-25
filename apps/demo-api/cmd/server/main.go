@@ -14,6 +14,7 @@ import (
 	"github.com/progressive-delivery/demo-api/internal/config"
 	"github.com/progressive-delivery/demo-api/internal/httpapi"
 	appmetrics "github.com/progressive-delivery/demo-api/internal/metrics"
+	"github.com/progressive-delivery/demo-api/internal/telemetry"
 	"github.com/progressive-delivery/demo-api/internal/version"
 )
 
@@ -36,6 +37,18 @@ func run(logger *slog.Logger) error {
 	if err != nil {
 		return fmt.Errorf("load configuration: %w", err)
 	}
+	tp, err := telemetry.New(context.Background(), telemetry.Config{
+		ServiceName: cfg.AppName, ServiceVersion: cfg.AppVersion,
+		ServiceInstanceID: os.Getenv("POD_UID"), Environment: os.Getenv("DEPLOYMENT_ENVIRONMENT"), ReleaseID: cfg.ReleaseID,
+	})
+	if err != nil {
+		return err
+	}
+	defer func() {
+		if err := telemetry.Shutdown(context.Background(), tp); err != nil {
+			logger.Error("telemetry shutdown failed", "error", err)
+		}
+	}()
 
 	identity := version.Identity{
 		Application: cfg.AppName,

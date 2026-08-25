@@ -17,3 +17,7 @@ delivery:
   experiment:
     enabled: false
     profile: standard-comparison
+
+observability:
+  tracing:
+    sampleRatio: "1.0"

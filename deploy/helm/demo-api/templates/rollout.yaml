@@ -37,6 +37,36 @@ spec:
               value: {{ .Values.application.errorRate | quote }}
             - name: LATENCY_MS
               value: {{ .Values.application.latencyMs | quote }}
+            {{- if .Values.observability.tracing.enabled }}
+            - name: OTEL_EXPORTER_OTLP_ENDPOINT
+              value: {{ .Values.observability.tracing.endpoint | quote }}
+            - name: OTEL_EXPORTER_OTLP_PROTOCOL
+              value: {{ .Values.observability.tracing.protocol | quote }}
+            - name: OTEL_TRACES_SAMPLER
+              value: parentbased_traceidratio
+            - name: OTEL_TRACES_SAMPLER_ARG
+              value: {{ .Values.observability.tracing.sampleRatio | quote }}
+            - name: OTEL_SERVICE_NAME
+              value: {{ .Values.application.name | quote }}
+            - name: DEPLOYMENT_ENVIRONMENT
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.labels['app.kubernetes.io/instance']
+            - name: POD_NAME
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.name
+            - name: POD_UID
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.uid
+            - name: OTEL_RESOURCE_ATTRIBUTES
+              value: "k8s.namespace.name=$(POD_NAMESPACE),k8s.pod.name=$(POD_NAME),k8s.pod.uid=$(POD_UID),deployment.environment.name=$(DEPLOYMENT_ENVIRONMENT),service.version={{ .Values.application.version }},service.instance.id=$(POD_UID),service.namespace=progressive-delivery"
+            - name: POD_NAMESPACE
+              valueFrom:
+                fieldRef:
+                  fieldPath: metadata.namespace
+            {{- end }}
   strategy:
     {{- if eq .Values.delivery.strategy "canary" }}
     canary:

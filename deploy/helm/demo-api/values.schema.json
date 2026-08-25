@@ -9,7 +9,8 @@
     "application",
     "delivery",
     "rollout",
-    "monitoring"
+    "monitoring",
+    "observability"
   ],
   "properties": {
     "replicaCount": {
@@ -180,6 +181,25 @@
         "interval": {
           "type": "string",
           "pattern": "^[1-9][0-9]*[smh]$"
+        }
+      }
+    },
+    "observability": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["profile", "tracing"],
+      "properties": {
+        "profile": {"type": "string", "enum": ["standard"]},
+        "tracing": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["enabled", "endpoint", "protocol", "sampleRatio"],
+          "properties": {
+            "enabled": {"type": "boolean"},
+            "endpoint": {"type": "string", "minLength": 1},
+            "protocol": {"type": "string", "enum": ["grpc"]},
+            "sampleRatio": {"type": "string", "enum": ["1.0", "0.10"]}
+          }
         }
       }
     },

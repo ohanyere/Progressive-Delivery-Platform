@@ -37,5 +37,13 @@ monitoring:
   profile: standard
   interval: 15s
 
+observability:
+  profile: standard
+  tracing:
+    enabled: true
+    endpoint: otel-gateway.monitoring.svc.cluster.local:4317
+    protocol: grpc
+    sampleRatio: "1.0"
+
 nameOverride: ""
 fullnameOverride: ""
