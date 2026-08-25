@@ -66,7 +66,8 @@ Status terms have precise meanings:
 | Prometheus and Grafana platform | IMPLEMENTED | Pinned stack, governed PodMonitor, dashboard, stable endpoint, and PromQL parser validated |
 | Logging and OpenTelemetry | IMPLEMENTED | OTel application tracing, Collector, Loki, Tempo, and Grafana correlation contracts validated locally/static |
 | Feature Flag Platform | IMPLEMENTED | OpenFeature application abstraction, isolated flagd definitions/manifests, targeting, and safe fallback validated locally/static |
-| Remaining platform capabilities | PLANNED | Defined in the roadmap |
+| Software Supply Chain Security | IMPLEMENTED | Build-once digest, SBOM, vulnerability, provenance, keyless signing, GitOps immutability, and narrow Kyverno contracts validated locally/static; hosted signing and admission pending |
+| Remaining platform capabilities | PLANNED | Defined after Stage 16 in the roadmap |
 | Kubernetes integrations | PLANNED | Live cluster validation is unavailable |
 
 For CI, `PASS` means only that a commit satisfies the current build and quality
@@ -137,12 +138,13 @@ been installed and no samples have been scraped. Each future integration remains
 ## Roadmap
 
 The staged delivery plan is maintained in [docs/roadmap.md](docs/roadmap.md).
-Stages 0–13 establish the repository, local Demo API, application metrics
+Stages 0–16 establish the repository, local Demo API, application metrics
 contract, production-oriented local container, automated CI contract, and Helm
 application package using telemetry-gated Canary, Blue-Green, and optional
 controlled-comparison contracts with host-level Istio routing and constrained
-GitOps desired state, and the central metrics platform contract.
-Hosted CI execution, live Prometheus execution, and Kubernetes runtime validation
+GitOps desired state, the central metrics platform contract, feature delivery,
+and artifact trust through narrow admission policy.
+Hosted release/OIDC execution, live Prometheus execution, and Kubernetes runtime validation
 remain pending. Later platform capabilities remain planned.
 
 ## Development and contribution notes
