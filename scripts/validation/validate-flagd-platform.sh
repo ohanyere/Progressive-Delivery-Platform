@@ -24,7 +24,7 @@ for environment in dev staging production; do
 done
 rg -q 'name: feature-flags' "$root/gitops/projects/feature-flags.yaml"
 rg -q 'namespace: feature-flags' "$root/gitops/projects/feature-flags.yaml"
-rg -q 'name: flagd-{{ .environment }}' "$root/gitops/applications/feature-flags.yaml"
-rg -q '../../definitions/{{ .environment }}.yaml' "$root/gitops/applications/feature-flags.yaml"
+rg -Fq 'name: flagd-{{ .environment }}' "$root/gitops/applications/feature-flags.yaml"
+rg -Fq '../../definitions/{{ .environment }}.yaml' "$root/gitops/applications/feature-flags.yaml"
 ! rg -q 'clusterResourceWhitelist|kind: Ingress' "$root/gitops/projects/feature-flags.yaml" "$root/gitops/applications/feature-flags.yaml"
 printf 'Environment-isolated flagd platform manifests validated\n'
