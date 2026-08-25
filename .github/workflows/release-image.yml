@@ -146,6 +146,16 @@ jobs:
           ARTIFACT: ${{ steps.artifact.outputs.reference }}
           WORKFLOW_IDENTITY: ${{ github.server_url }}/${{ github.repository }}/.github/workflows/release-image.yml@${{ github.ref }}
 
+      - name: Verify SLSA provenance against this workflow identity
+        run: |
+          cosign verify-attestation "${ARTIFACT}" \
+            --type "${SLSA_PREDICATE_TYPE}" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            --certificate-identity "${WORKFLOW_IDENTITY}"
+        env:
+          ARTIFACT: ${{ steps.artifact.outputs.reference }}
+          WORKFLOW_IDENTITY: ${{ github.server_url }}/${{ github.repository }}/.github/workflows/release-image.yml@${{ github.ref }}
+
       - name: Verify SBOM attestation against this workflow identity
         run: |
           cosign verify-attestation "${ARTIFACT}" \

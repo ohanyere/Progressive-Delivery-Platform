@@ -47,7 +47,9 @@ assert "actions/attest-build-provenance@43d14bc2b83dec42d39ecae14e916627a18bb661
 assert "cosign sign --yes \"${ARTIFACT}\"" in release_text
 assert "cosign attest --yes --type spdxjson" in release_text
 assert "cosign verify \"${ARTIFACT}\"" in release_text
-assert "cosign verify-attestation \"${ARTIFACT}\"" in release_text
+assert release_text.count("cosign verify-attestation \"${ARTIFACT}\"") == 2
+assert '--type "${SLSA_PREDICATE_TYPE}"' in release_text
+assert "--type spdxjson" in release_text
 assert "https://token.actions.githubusercontent.com" in joined
 for forbidden in ("kubectl ", "helm upgrade", "argocd app sync", "contents: write", "actions: write"):
     assert forbidden not in joined, forbidden
