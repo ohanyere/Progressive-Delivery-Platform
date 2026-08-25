@@ -46,4 +46,3 @@ PY
 
 docker run --rm "ghcr.io/kyverno/kyverno-cli:${KYVERNO_VERSION}" version >/dev/null
 echo "Kyverno ${KYVERNO_VERSION} chart ${KYVERNO_HELM_CHART_VERSION} and narrow policy contract passed."
-

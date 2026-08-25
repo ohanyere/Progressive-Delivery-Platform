@@ -163,4 +163,3 @@ jobs:
         env:
           ARTIFACT: ${{ steps.artifact.outputs.reference }}
           PROVENANCE_BUNDLE: ${{ steps.provenance.outputs.bundle-path }}
-

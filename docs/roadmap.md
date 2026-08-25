@@ -24,11 +24,11 @@ PodMonitor and target-label contracts, dashboard JSON, and a pinned promtool
 check. Local Prometheus 3.13.2 `promtool` execution parsed all nine rules successfully on 2026-08-25. Installation,
 scraping, queries, storage, HA, and UI behavior remain
 runtime-pending. Stage 14 logging and OpenTelemetry and Stage 15 feature flags
-are locally/static validated. Stage 16 has local image/SBOM/vulnerability and
-static workflow, digest, provenance, signature, Kyverno chart, and policy
-evidence. Registry publication, hosted OIDC signing, OCI referrers, a real
-production digest, and admission remain runtime-pending. Later stages remain
-`PLANNED`.
+are locally/static validated. Stage 16 has a local image and SBOM plus static
+vulnerability, workflow, digest, provenance, signature, Kyverno chart, and
+policy evidence. The local Trivy database transfer was network-blocked;
+registry publication, hosted OIDC signing, OCI referrers, a real production
+digest, and admission also remain runtime-pending. Later stages remain `PLANNED`.
 
 A Stage 4 CI pass means that the source commit satisfies the current build and
 quality contract. It does not imply artifact publishing, packaging, or
@@ -52,7 +52,7 @@ deployment; those capabilities belong to later stages.
 | **13 — Prometheus and Grafana (`IMPLEMENTED`)** | Pin kube-prometheus-stack and define governed Pod discovery, workload target labels, stable analysis endpoint, Grafana datasource/dashboard, and Alertmanager foundation. | Exact chart/operator/CRD render, application/environment structure, dashboard JSON, and all nine PromQL rules pass pinned Prometheus 3.13.2 `promtool`. | Installation, namespace enrollment, scraping/enrichment, TSDB durability/capacity, HA, live queries/panels, AnalysisRuns, and alert delivery wait. | Deterministic platform, PodMonitor, endpoint, dashboard, and PromQL contracts with explicit runtime boundaries. |
 | **14 — Logging and OpenTelemetry (`IMPLEMENTED`)** | Add OTel HTTP tracing, correlated JSON logs, Collector agent/gateway, Loki, Tempo, and Grafana navigation. | Go in-memory span/log tests plus pinned Helm render and static pipeline/datasource checks pass. | Kubernetes filelog, in-cluster OTLP, backend ingestion/persistence/HA, live queries/correlation, and production sizing wait. | Standard backend-neutral telemetry and deterministic three-signal platform contracts. |
 | **15 — Feature Flag Platform (`IMPLEMENTED`)** | Integrate OpenFeature, flagd, isolated Git definitions, targeting, percentages, safe defaults, and a feature kill switch. | Provider-neutral behavior tests, definition/metadata validation, and central chart/GitOps renders pass locally. | Kubernetes flagd, ConfigMap projection/reload, live RPC, traffic distribution, and emergency operations wait. | Deterministic feature-release contracts independent from deployment progression. |
-| **16 — Software Supply Chain Security (`IMPLEMENTED`)** | Pin Syft, Trivy, Cosign, SLSA and Kyverno; define build-once digest identity, evidence, keyless signing, immutable promotion, and narrow Demo API admission. | Actual local image build/SBOM/scan plus static workflow, chart, policy, identity, and GitOps checks pass. | Registry push, GitHub OIDC, transparency/referrers, real digest, Audit rollout, signed acceptance, and unsigned rejection wait. | Deterministic artifact-integrity contracts with explicit non-live trust placeholders and runtime boundaries. |
+| **16 — Software Supply Chain Security (`IMPLEMENTED`)** | Pin Syft, Trivy, Cosign, SLSA and Kyverno; define build-once digest identity, evidence, keyless signing, immutable promotion, and narrow Demo API admission. | Actual local image build/SBOM and static scan/workflow/chart/policy/identity/GitOps checks pass; the vulnerability DB transfer was network-blocked. | Registry push, GitHub OIDC, transparency/referrers, real digest, Audit rollout, signed acceptance, and unsigned rejection wait. | Deterministic artifact-integrity contracts with explicit non-live trust placeholders and runtime boundaries. |
 | **17 — Kyverno Policy Enforcement** | Expand deliberately into general governance only when selected. | Unit-test policy fixtures and failure messages. | Admission, audit, and exception workflows wait. | Passing policy suites and observed admission decisions. |
 | **18 — Notifications** | Send actionable rollout, analysis, abort, and sync events. | Validate templates and mocked payloads. | Controller event delivery waits. | Redacted, deduplicated messages from exercised events. |
 | **19 — Kubernetes Workload Hardening** | Apply resource, security-context, disruption, topology, and availability controls. | Static policy and manifest tests. | Scheduling, eviction, scaling, and disruption wait. | Policy compliance plus resilience observations. |

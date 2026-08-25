@@ -10,4 +10,3 @@ done
 python3 -c 'import yaml' >/dev/null 2>&1 || { echo "required Python module not found: yaml" >&2; exit 1; }
 
 python3 "${ROOT_DIR}/scripts/validation/validate-supply-chain.py"
-
